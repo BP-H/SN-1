@@ -89,6 +89,14 @@ export function formatBackendAuthErrorMessage(errorOrMessage, fallback = BACKEND
     typeof errorOrMessage === "string" ? errorOrMessage : errorOrMessage?.message || ""
   ).trim();
 
+  // A gateway error can contain a whole HTML page, including the visitor's IP.
+  // Check before matching session errors that may also occur in the page text.
+  if (/<(?:!doctype\s+html|html|head|body|title|h1)\b/i.test(message) ||
+      /\b(?:error(?: code)?|HTTP)\s*:?\s*526\b|invalid SSL certificate/i.test(message) ||
+      Number(errorOrMessage?.status) === 526) {
+    return "The account service is temporarily unavailable. Please try again in a few minutes.";
+  }
+
   if (/invalid token|expired token|missing bearer|bearer token|not authenticated|unauthorized/i.test(message)) {
     return "Session expired - sign in again.";
   }
