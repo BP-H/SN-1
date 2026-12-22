@@ -4,12 +4,13 @@ import logging
 import re
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.exc import IntegrityError
 
 from . import domain_hosting
@@ -94,6 +95,56 @@ def connection(db, uid):
                       {"uid": uid}).mappings().first()
 
 
+# Bound concurrent lookups across directory requests. DNS workers never receive
+# a database handle or a URL chosen by a visitor.
+_proof_checks = ThreadPoolExecutor(max_workers=8, thread_name_prefix="domain-proof")
+
+
+def verified_hosts(db, rows):
+    """Shared by direct visits, the account map and the opt-in world directory."""
+    valid = {}
+    stale = []
+    now = time.time()
+    for row in rows:
+        host = row["active_host"]
+        if row["approved_host"] == host or row["checked"] + RECHECK > now:
+            valid[row["account_id"]] = host
+        elif row["proof"]:
+            stale.append((row["account_id"], host, row["proof"]))
+    if not stale:
+        return valid
+
+    # Release the read transaction for the duration of the DNS checks. Only
+    # refresh the exact account, hostname and proof originally looked up.
+    db.rollback()
+    checks = [(entry, _proof_checks.submit(matches_dns, entry[1], entry[2])) for entry in stale]
+    confirmed = [entry for entry, future in checks if future.result()]
+    for uid, host, proof in confirmed:
+        result = db.execute(text("""
+            UPDATE profile_domains SET checked=:now
+            WHERE account_id=:uid AND active_host=:host AND proof=:proof
+        """), {"uid": uid, "host": host, "proof": proof, "now": int(time.time())})
+        if result.rowcount == 1:
+            valid[uid] = host
+    if confirmed:
+        db.commit()
+    return valid
+
+
+def connected_domains(db, usernames):
+    """Only advertise active, verified addresses. Never use the free-form profile URL."""
+    if not usernames:
+        return {}
+    statement = text("""
+        SELECT h.username, d.account_id, d.active_host, d.approved_host, d.proof, d.checked
+        FROM profile_domains d JOIN harmonizers h ON h.id = d.account_id
+        WHERE h.username IN :names AND h.is_active IS NOT FALSE AND d.active_host IS NOT NULL
+    """).bindparams(bindparam("names", expanding=True))
+    rows = db.execute(statement, {"names": list(usernames)}).mappings().all()
+    hosts = verified_hosts(db, rows)
+    return {r["username"]: hosts[r["account_id"]] for r in rows if r["account_id"] in hosts}
+
+
 def public_account(db, uid):
     row = db.execute(text("SELECT id, username FROM harmonizers WHERE id=:uid AND is_active IS NOT FALSE"),
                      {"uid": uid}).mappings().first()
@@ -143,17 +194,8 @@ def create_profile_domains_router(get_db, get_user):
         if not row:
             raise HTTPException(404, "No connected profile.")
         uid = row["account_id"]
-        if row["approved_host"] != name and row["checked"] + RECHECK <= time.time():
-            db.rollback()
-            if not matches_dns(name, row["proof"]):
-                raise HTTPException(404, "Domain proof unavailable.")
-            result = db.execute(text("""
-                UPDATE profile_domains SET checked=:now
-                WHERE account_id=:uid AND active_host=:host AND proof=:proof
-            """), {"uid": uid, "host": name, "proof": row["proof"], "now": int(time.time())})
-            if result.rowcount != 1:
-                raise HTTPException(404, "Connection changed.")
-            db.commit()
+        if verified_hosts(db, [row]).get(uid) != name:
+            raise HTTPException(404, "Domain proof unavailable.")
         return public_account(db, uid)
 
     @router.get("/mine")

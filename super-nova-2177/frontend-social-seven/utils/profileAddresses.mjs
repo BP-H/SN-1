@@ -35,3 +35,34 @@ export function profilePath(path) {
 export function onCreatorDomain() {
   return typeof window !== "undefined" && !siteHost(window.location.hostname);
 }
+
+export function leaveCreatorDomain() {
+  if (!onCreatorDomain()) return false;
+  window.location.assign(mainOrigin + "/");
+  return true;
+}
+
+// Guests can stay in the public experience. Account and transaction routes
+// always run on the trusted origin. Never use a supplied path as an origin.
+export function creatorRoute(path, profile) {
+  const own = segment(profile?.username);
+  if (!own) return null;
+  if (/^\/(?:universe|proposals(?:\/[1-9][0-9]{0,9})?)\/?$/.test(path)) return path;
+  const name = (profilePath(path) || path).match(/^\/users\/([^/]+)\/?$/)?.[1];
+  if (path === "/" || (profile.account_number && path === "/id/" + profile.account_number)) {
+    return "/users/" + own;
+  }
+  if (name) {
+    try {
+      if (decodeURIComponent(name).toLowerCase() === profile.username.toLowerCase()) return "/users/" + own;
+    } catch { return null; }
+  }
+  return null;
+}
+
+export function creatorLink(host, path) {
+  if (typeof host === "string" && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host) && !siteHost(host)) {
+    return "https://" + host + path;
+  }
+  return (onCreatorDomain() ? mainOrigin : "") + path;
+}

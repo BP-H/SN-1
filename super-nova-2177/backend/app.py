@@ -136,10 +136,12 @@ except ImportError:  # pragma: no cover - supports running backend/app.py direct
     from status_routes import build_supernova_runtime_payload, create_status_router
 
 try:
+    from .routers.worlds import create_world_router, new_world
     from .routers.profile_domains import create_profile_domains_router, install_profile_domains
     from .routers.shop import create_shop_router, shop_path
     from .shop_models import ShopBase
 except ImportError:
+    from routers.worlds import create_world_router, new_world
     from routers.profile_domains import create_profile_domains_router, install_profile_domains
     from routers.shop import create_shop_router, shop_path
     from shop_models import ShopBase
@@ -304,6 +306,8 @@ def _parse_allowed_origins() -> Dict[str, Any]:
 CORS_CONFIG = _parse_allowed_origins()
 PUBLIC_FEDERATION_CACHE_HEADERS = {"Cache-Control": "public, max-age=300"}
 NO_STORE_PREFIXES = (
+    "/worlds",
+    "/social-graph",
     "/profile-addresses",
     "/auth",
     "/messages",
@@ -1559,6 +1563,8 @@ def _media_payload(
         "layout": _normalize_media_layout(payload.get("media_layout") or payload.get("mediaLayout")),
         "governance": _proposal_governance_payload(payload, voting_deadline_value),
     }
+    if isinstance(payload.get("world"), dict):
+        media["world"] = payload["world"]
     dimensions = payload.get("image_dimensions")
     if isinstance(dimensions, list) and len(dimensions) == len(images):
         media["image_dimensions"] = [
@@ -6664,6 +6670,7 @@ async def create_proposal(
     video: str = Form(""),
     link: str = Form(""),
     media_layout: str = Form("carousel"),
+    world: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     images: Optional[List[UploadFile]] = File(None),
     video_file: Optional[UploadFile] = File(None),
@@ -6692,6 +6699,8 @@ async def create_proposal(
     safe_decision_level = _normalize_decision_level(decision_level)
     safe_voting_days = _clamp_voting_days(voting_days)
     safe_execution_mode = "manual" if str(execution_mode or "").strip().lower() != "manual" else "manual"
+
+    world_settings = new_world(world if isinstance(world, str) else None, safe_governance_kind)
 
     # --- Process uploads ---
     image_uploads = []
@@ -6743,6 +6752,8 @@ async def create_proposal(
         deadline_days = safe_voting_days if safe_governance_kind == "decision" else 7
         voting_deadline = created_at + timedelta(days=deadline_days)
     proposal_payload = {"media_layout": safe_media_layout}
+    if world_settings is not None:
+        proposal_payload["world"] = world_settings
     if client_reported_date:
         proposal_payload["client_reported_date"] = client_reported_date
     if any(entry is not None for entry in image_dimensions):
@@ -7032,6 +7043,7 @@ def _require_token_identity_match(
     return current_user
 
 
+app.include_router(create_world_router(get_db, get_current_harmonizer, Proposal, _payload_dict))
 app.include_router(create_profile_domains_router(get_db, get_current_harmonizer))
 
 

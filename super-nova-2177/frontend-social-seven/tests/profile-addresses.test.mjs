@@ -23,3 +23,31 @@ test("malformed handles cannot turn into routes", () => {
   assert.equal(profilePath("/@%2F%2Fother.org"), "");
   assert.equal(profilePath("/@%"), "");
 });
+
+import { creatorRoute, leaveCreatorDomain } from "../utils/profileAddresses.mjs";
+
+test("creator visits survive browsing posts, worlds and opening the same profile", () => {
+  const creator = { username: "syNk", account_number: 11 };
+  for (const path of ["/", "/@synk", "/users/syNk", "/id/11"]) {
+    assert.equal(creatorRoute(path, creator), "/users/syNk");
+  }
+  for (const path of ["/proposals", "/proposals/123", "/universe"]) {
+    assert.equal(creatorRoute(path, creator), path);
+  }
+  for (const path of ["/@jane", "/users/jane", "/users/synk/other", "/id/12", "/settings", "/shops/a", "/messages", "//example.org"]) {
+    assert.equal(creatorRoute(path, creator), null);
+  }
+});
+
+test("explicit home actions cross origins without copying visitor parameters", () => {
+  let target;
+  global.window = { location: { hostname: "www.synk.church", assign: url => { target = url; } } };
+  try {
+    assert.equal(leaveCreatorDomain(), true);
+    assert.equal(target, "https://www.2177.tech/");
+    window.location.hostname = "www.2177.tech";
+    assert.equal(leaveCreatorDomain(), false);
+  } finally {
+    delete global.window;
+  }
+});

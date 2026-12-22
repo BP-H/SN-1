@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { WorldOptions } from "@/content/universe/WorldControls";
 import imageCompression from "browser-image-compression";
 import { FaFileAlt } from "react-icons/fa";
 import {
@@ -57,6 +58,7 @@ function InputFields({
   const { userData, defaultAvatar, isAuthenticated } = useUser();
   const queryClient = useQueryClient();
 
+  const [world, setWorld] = useState(null);
   const [text, setText] = useState("");
   const [errorMsg, setErrorMsg] = useState([]);
   const [mediaType, setMediaType] = useState("");
@@ -509,6 +511,7 @@ function InputFields({
       });
 
       const formData = new FormData();
+      if (newPost.world) formData.append("world", JSON.stringify(newPost.world));
       formData.append("title", newPost.title);
       formData.append("body", newPost.text);
       formData.append("author", newPost.userName);
@@ -603,6 +606,7 @@ function InputFields({
         setNotify([message]);
       }
 
+      setWorld(null);
       setDiscard(true);
       handleRemoveMedia();
       setProposalMode("post");
@@ -659,7 +663,8 @@ function InputFields({
     } catch {
       errors.push(BACKEND_AUTH_MISSING_MESSAGE);
     }
-    if (!text.trim()) {
+    const mediaWorld = world && !isDecisionMode && (mediaValue || selectedFile || selectedFiles.length);
+    if (!text.trim() && !mediaWorld) {
       errors.push(
         mediaValue || selectedFile || selectedFiles.length > 0
           ? t("composer.writeMediaContext")
@@ -689,7 +694,8 @@ function InputFields({
 
     mutation.mutate({
       title: derivedTitle,
-      text,
+      world: isDecisionMode ? null : world,
+      text: text.trim() ? text : derivedTitle,
       userName: userData.name,
       author_type: userData.species,
       author_img: normalizeAvatarValue(userData.avatar || ""),
@@ -1198,6 +1204,12 @@ function InputFields({
       />
 
       {renderMediaPreview()}
+
+      {!isDecisionMode && (
+        <WorldOptions value={world} onChange={setWorld} text={text} author={userData?.name}
+          media={{ images: imagePreviewUrls, video: mediaType === "video" ? selectedFilePreviewUrl : "",
+            link: mediaType === "link" ? mediaValue : "" }} />
+      )}
 
       {optimizingCount > 0 && (
         <div className="composer-optimizing-note" role="status">
