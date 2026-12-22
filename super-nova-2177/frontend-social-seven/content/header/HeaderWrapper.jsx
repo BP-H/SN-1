@@ -34,6 +34,13 @@ export default function HeaderWrapper({
       setAccountModalOpen(true);
     };
     window.addEventListener("supernova:open-account", openAccount);
+    const url = new URL(window.location.href);
+    const intent = url.searchParams.get("account");
+    if (url.pathname.startsWith("/users/") && ["login", "create"].includes(intent)) {
+      url.searchParams.delete("account");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      openAccount({ detail: { mode: intent } });
+    }
     return () => window.removeEventListener("supernova:open-account", openAccount);
   }, [setErrorMsg, setShowSettings]);
 

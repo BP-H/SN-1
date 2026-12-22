@@ -1,3 +1,5 @@
+import { onCreatorDomain } from "./profileAddresses.mjs";
+
 export const PASSWORD_SESSION_KEY = "supernova_password_session";
 export const BACKEND_AUTH_MISSING_MESSAGE = "Finish account setup / sign in again.";
 
@@ -44,6 +46,7 @@ export function normalizeBackendAuthSession(payload = {}) {
 }
 
 export function readPasswordAuthSession() {
+  if (onCreatorDomain()) return null;
   if (typeof window === "undefined") return null;
   const sessionAuth = readStoredJson(window.sessionStorage, PASSWORD_SESSION_KEY);
   if (sessionAuth?.token) return sessionAuth;

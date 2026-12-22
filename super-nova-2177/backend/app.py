@@ -136,9 +136,11 @@ except ImportError:  # pragma: no cover - supports running backend/app.py direct
     from status_routes import build_supernova_runtime_payload, create_status_router
 
 try:
+    from .routers.profile_domains import create_profile_domains_router, install_profile_domains
     from .routers.shop import create_shop_router, shop_path
     from .shop_models import ShopBase
 except ImportError:
+    from routers.profile_domains import create_profile_domains_router, install_profile_domains
     from routers.shop import create_shop_router, shop_path
     from shop_models import ShopBase
 
@@ -302,6 +304,7 @@ def _parse_allowed_origins() -> Dict[str, Any]:
 CORS_CONFIG = _parse_allowed_origins()
 PUBLIC_FEDERATION_CACHE_HEADERS = {"Cache-Control": "public, max-age=300"}
 NO_STORE_PREFIXES = (
+    "/profile-addresses",
     "/auth",
     "/messages",
     "/follows",
@@ -3351,6 +3354,8 @@ def _ensure_startup_schema_compatibility(db: Session) -> None:
     _ensure_proposal_read_indexes(db)
     _ensure_system_votes_table(db)
     _ensure_profile_metadata_table(db)
+    if Harmonizer is not None:
+        install_profile_domains(db)
 
 
 @app.on_event("startup")
@@ -5343,6 +5348,7 @@ def profile(username: str, db: Session = Depends(get_db)):
                 metadata = _profile_metadata(db, user.username)
                 return {
                     "username": user.username,
+                    "account_number": user.id,
                     "shop_path": shop_path(db, user.id),
                     "avatar_url": _social_avatar(avatar_value),
                     "bio": user.bio or "",
@@ -7024,6 +7030,9 @@ def _require_token_identity_match(
                 continue
             raise HTTPException(status_code=403, detail="Bearer token does not match requested user")
     return current_user
+
+
+app.include_router(create_profile_domains_router(get_db, get_current_harmonizer))
 
 
 @app.get("/users/me")
