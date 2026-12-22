@@ -80,7 +80,7 @@ export function WorldOptions({ value, onChange, ...post }) {
             placeholder="Optional · Ice city, gold ocean, slow orbit…"
             onChange={(e) => onChange({ ...value, prompt: e.target.value })}
           />
-          <p>Blank creates an origami flight from this post. Your prompt will be public.</p>
+          <p>Leave blank for an origami flight. Publishing lists this world and its prompt in Worlds.</p>
           <label>
             <input
               type="checkbox"
@@ -89,7 +89,7 @@ export function WorldOptions({ value, onChange, ...post }) {
             />
             Let others fork this universe
           </label>
-          <p>Forks add layers. Your original stays intact.</p>
+          <p>This choice is permanent. Forks add layers and keep your original intact.</p>
           <WorldLaunch preview label="Preview universe" world={value} {...post} />
         </>
       )}

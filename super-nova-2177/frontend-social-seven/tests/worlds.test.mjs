@@ -56,3 +56,11 @@ test("map shows only actual edges and safe connected addresses", () => {
   for (const host of ["x.com/other", "x.com@evil.com", "https://bad.example", ""])
     assert.equal(creatorLink(host, "/"), "/");
 });
+
+test("the sample ocean honors a color over a terrain hint and overrides an earlier layer", () => {
+  const ocean = sceneFor("office", ["Ice city", "Calm gold ocean"]);
+  assert.equal(ocean.name, "Golden hour");
+  assert.equal(ocean.terrain, "sea");
+  assert.equal(sceneFor("office", [""]).name, "Solar canyon");
+  assert.equal(sceneFor("neon forest", ["moon orbit"]).terrain, "orbit");
+});

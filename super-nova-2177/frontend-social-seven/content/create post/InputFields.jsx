@@ -663,7 +663,8 @@ function InputFields({
     } catch {
       errors.push(BACKEND_AUTH_MISSING_MESSAGE);
     }
-    if (!text.trim()) {
+    const mediaWorld = world && !isDecisionMode && (mediaValue || selectedFile || selectedFiles.length);
+    if (!text.trim() && !mediaWorld) {
       errors.push(
         mediaValue || selectedFile || selectedFiles.length > 0
           ? t("composer.writeMediaContext")
@@ -694,7 +695,7 @@ function InputFields({
     mutation.mutate({
       title: derivedTitle,
       world: isDecisionMode ? null : world,
-      text,
+      text: text.trim() ? text : derivedTitle,
       userName: userData.name,
       author_type: userData.species,
       author_img: normalizeAvatarValue(userData.avatar || ""),

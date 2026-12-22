@@ -59,19 +59,24 @@ const themes = {
   ],
 };
 
+// Explicit colors take precedence over terrain hints ("gold ocean").
 const palettes = [
-  [/ice|snow|winter|blue|glacier|ocean|cyan|바다|눈|얼음/i, "ice"],
-  [/green|forest|mint|jungle|tree|숲|초록/i, "forest"],
-  [/pink|rose|neon|bloom|flower|벚꽃|꽃/i, "pink"],
-  [/gold|yellow|sunset|dawn|desert|노을|사막/i, "gold"],
-  [/night|moon|purple|space|orbit|star|우주|밤|달/i, "moon"],
-  [/fire|red|lava|volcano|sunrise|불꽃/i, "solar"],
+  [/\b(gold|golden|yellow|sunset|dawn)\b|노을|금빛/i, "gold"],
+  [/\b(pink|rose|neon)\b|분홍/i, "pink"],
+  [/\b(green|mint)\b|초록/i, "forest"],
+  [/\b(blue|cyan)\b|파란/i, "ice"],
+  [/\b(red|fire|lava|volcano|sunrise)\b|불꽃/i, "solar"],
+  [/\b(night|moon|purple|space|orbit|stars?)\b|우주|밤|달/i, "moon"],
+  [/\b(ice|snow|winter|glacier|ocean)\b|바다|눈|얼음/i, "ice"],
+  [/\b(forest|jungle|trees?)\b|숲/i, "forest"],
+  [/\b(bloom|flowers?)\b|벚꽃|꽃/i, "pink"],
+  [/\bdesert\b|사막/i, "gold"],
 ];
 const regions = [
-  [/ocean|sea\b|water|lake|wave|바다|파도/i, "sea"],
-  [/tower|city|skyline|crystal|forest|도시|숲/i, "spires"],
-  [/peak|alpine|mountain|canyon|ice|산|협곡/i, "peaks"],
-  [/space|orbit|star|우주|별/i, "orbit"],
+  [/\b(ocean|sea|water|lake|waves?)\b|바다|파도/i, "sea"],
+  [/\b(towers?|city|skyline|crystals?|forest)\b|도시|숲/i, "spires"],
+  [/\b(space|orbit|stars?)\b|우주|별/i, "orbit"],
+  [/\b(peaks?|alpine|mountains?|canyon|ice)\b|산|협곡/i, "peaks"],
 ];
 
 export function lineage(tree, id) {
