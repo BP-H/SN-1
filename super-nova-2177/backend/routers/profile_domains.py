@@ -9,7 +9,7 @@ from typing import Optional
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.exc import IntegrityError
 
 from . import domain_hosting
@@ -92,6 +92,19 @@ def matches_dns(host, proof):
 def connection(db, uid):
     return db.execute(text("SELECT * FROM profile_domains WHERE account_id=:uid"),
                       {"uid": uid}).mappings().first()
+
+
+def connected_domains(db, usernames):
+    """Only advertise active, verified addresses. Never use the free-form profile URL."""
+    if not usernames:
+        return {}
+    statement = text("""
+        SELECT h.username, d.active_host FROM profile_domains d
+        JOIN harmonizers h ON h.id = d.account_id
+        WHERE h.username IN :names AND h.is_active IS NOT FALSE AND d.active_host IS NOT NULL
+          AND (d.approved_host = d.active_host OR d.checked > :cutoff)
+    """).bindparams(bindparam("names", expanding=True))
+    return dict(db.execute(statement, {"names": list(usernames), "cutoff": int(time.time()) - RECHECK}).all())
 
 
 def public_account(db, uid):

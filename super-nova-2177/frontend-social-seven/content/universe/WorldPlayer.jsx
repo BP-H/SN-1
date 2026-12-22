@@ -1,0 +1,413 @@
+"use client";
+
+import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  IoClose,
+  IoGitBranchOutline,
+  IoPause,
+  IoPlay,
+  IoArrowForward,
+  IoChevronForward,
+  IoFlashOutline,
+  IoLayersOutline,
+} from "react-icons/io5";
+import { useUser } from "@/content/profile/UserContext";
+import { absoluteApiUrl, API_BASE_URL } from "@/utils/apiBase";
+import { authHeaders } from "@/utils/authSession";
+import { mainOrigin, onCreatorDomain } from "@/utils/profileAddresses.mjs";
+import WorldDirectory from "./WorldDirectory";
+import { fly, readFrame } from "./flight.mjs";
+import { clamp } from "./folds.mjs";
+import { lineage, sceneFor } from "./world.mjs";
+
+function Flight({ scene, source, video, paused, boost, skipIntro }) {
+  const canvas = useRef(null);
+  const renderer = useRef(null);
+  const steering = useRef({ x: 0, y: 0, boost: false });
+  const [status, report] = useState("");
+  const [gates, score] = useState(0);
+  useEffect(() => {
+    const input = steering.current;
+    const flight = fly(canvas.current, scene, input, null, () => score((n) => n + 1), skipIntro);
+    renderer.current = flight;
+    let stop;
+    if (source) {
+      report("Folding media…");
+      const url = absoluteApiUrl(source);
+      const trusted =
+        url.startsWith("blob:") ||
+        new URL(url, location.href).origin === new URL(API_BASE_URL, location.href).origin;
+      if (trusted)
+        stop = readFrame(url, video, (grid) => {
+          if (grid) flight.changeFrame(grid);
+          report(grid ? "" : "Frame unavailable · Using post text");
+        });
+      else report("External media · Using post text");
+    }
+    const steer = (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      const [dx, dy] =
+        { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key] || [];
+      if (dx === undefined) return;
+      e.preventDefault();
+      input.x = clamp(input.x + dx * 0.17, -1, 1);
+      input.y = clamp(input.y + dy * 0.17, -1, 1);
+    };
+    window.addEventListener("keydown", steer, true);
+    return () => {
+      stop?.();
+      flight.destroy();
+      window.removeEventListener("keydown", steer, true);
+    };
+    // A distinct scene/media is mounted with a new key by the player.
+  }, [scene, source, video, skipIntro]);
+  useEffect(() => {
+    renderer.current.pause(paused);
+  }, [paused, scene]);
+  useEffect(() => {
+    steering.current.boost = boost;
+  }, [boost]);
+  function point(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    steering.current.x = clamp(((e.clientX - rect.left) / rect.width - 0.5) * 2.7, -1, 1);
+    steering.current.y = clamp(((e.clientY - rect.top) / rect.height - 0.5) * 2.7, -1, 1);
+  }
+  return (
+    <>
+      <canvas
+        ref={canvas}
+        aria-label="Origami flight. Drag or use arrow keys to steer through the triangles."
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          point(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e);
+        }}
+      />
+      <div key={gates} className={gates ? "sn-score sn-gate" : "sn-score"}>
+        {String(gates).padStart(2, "0")} △ <span>Gates</span>
+      </div>
+      {status && (
+        <span className="sn-frame" role="status">
+          {status}
+        </span>
+      )}
+    </>
+  );
+}
+
+export default function WorldPlayer({
+  world,
+  id,
+  text = "",
+  media = {},
+  author,
+  preview = false,
+  onClose,
+}) {
+  const dialog = useRef(null);
+  const [tree, update] = useState({ root: world, forks: [] });
+  const [choice, choose] = useState(0);
+  const [panel, toggle] = useState(false);
+  const [prompt, edit] = useState("");
+  const [permit, allow] = useState(false);
+  const [trying, tryLayer] = useState("");
+  const [error, warn] = useState("");
+  const [busy, wait] = useState(false);
+  const [paused, pause] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [boost, speed] = useState(false);
+  const [index, show] = useState(0);
+  const { isAuthenticated } = useUser();
+  const images = media.images?.length ? media.images : media.image ? [media.image] : [];
+  const source = images[index] || media.video || "";
+  const url = `${API_BASE_URL}/proposals/${id}/world`;
+  const chain = lineage(tree, choice);
+  const current = chain.at(-1);
+  const sceneKey = JSON.stringify([
+    text + " " + (media.link || ""),
+    ...chain.map((item) => item.prompt),
+    ...(trying ? [trying] : []),
+  ]);
+  const scene = useMemo(() => {
+    const [sourceText, ...prompts] = JSON.parse(sceneKey);
+    return sceneFor(sourceText, prompts);
+  }, [sceneKey]);
+  useEffect(() => {
+    if (!panel || !current.allow_forks) return;
+    const timer = setTimeout(() => tryLayer(prompt.trim()), 480);
+    return () => clearTimeout(timer);
+  }, [prompt, panel, current.allow_forks]);
+  const exit = useRef(onClose);
+  exit.current = onClose;
+
+  useEffect(() => {
+    const element = dialog.current;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    element.showModal();
+    const handleBack = () => exit.current();
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const url = new URL(location.href);
+      if (url.searchParams.has("flight")) {
+        url.searchParams.delete("flight");
+        window.history.replaceState(history.state, "", url);
+      }
+      window.history.pushState({ ...history.state, snFlight: true }, "", url);
+    });
+    window.addEventListener("popstate", handleBack);
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", handleBack);
+      if (history.state?.snFlight) history.back();
+      element.close();
+      window.dispatchEvent(new Event("supernova:show-header"));
+      document.body.style.overflow = before;
+    };
+  }, []);
+  useEffect(() => {
+    if (preview) return;
+    const controller = new AbortController();
+    fetch(url, { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!controller.signal.aborted) update(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) warn("Couldn’t load forks. Close and reopen to retry.");
+      });
+    return () => controller.abort();
+  }, [url, preview]);
+
+  function switchTo(next) {
+    choose(next);
+    edit("");
+    allow(false);
+    tryLayer("");
+    toggle(false);
+    warn("");
+  }
+  async function fork() {
+    if (!prompt.trim() || !current.allow_forks || busy) return;
+    const body = { parent: choice, prompt: prompt.trim(), allow_forks: permit };
+    if (preview) {
+      const next = tree.forks.length + 1;
+      update({ ...tree, forks: [...tree.forks, { ...body, id: next, creator: "You", allow_forks: true }] });
+      switchTo(next);
+      return;
+    }
+    wait(true);
+    warn("");
+    try {
+      const res = await fetch(url + "/forks", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(typeof data.detail === "string" ? data.detail : "Could not create this fork.");
+      update(data);
+      switchTo(data.forks.at(-1).id);
+    } catch (err) {
+      warn(err.message);
+    } finally {
+      wait(false);
+    }
+  }
+
+  return createPortal(
+    <dialog
+      className="sn-player"
+      ref={dialog}
+      aria-label="Origami universe"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <Flight
+        key={sceneKey + index}
+        scene={scene}
+        skipIntro={!!trying}
+        paused={paused}
+        boost={boost}
+        source={source}
+        video={!images.length && !!media.video}
+      />
+      <div className="sn-hud">
+        <button type="button" aria-label="Exit universe" onClick={onClose}>
+          <IoClose />
+        </button>
+        <div>
+          <small>
+            {preview ? "Local preview" : `@${author}`} ·{" "}
+            {trying ? "Draft" : choice ? "Fork " + choice : "Original"}
+          </small>
+          <h2>{scene.name}</h2>
+        </div>
+        <button
+          type="button"
+          aria-label={paused ? "Resume flight" : "Pause flight"}
+          onClick={() => pause(!paused)}
+        >
+          {paused ? <IoPlay /> : <IoPause />}
+        </button>
+      </div>
+      <div className="sn-pilot">
+        {!panel && !trying && (
+          <p>{paused ? "Flight paused" : "Drag or use arrow keys to fly through the gates"}</p>
+        )}
+        <div>
+          {!trying && <WorldDirectory current={id} />}
+          <button type="button" aria-label="Boost" aria-pressed={boost} onClick={() => speed(!boost)}>
+            <IoFlashOutline />
+          </button>
+          {images.length > 1 && (
+            <button type="button" aria-label="Next image" onClick={() => show((index + 1) % images.length)}>
+              {index + 1}/{images.length}
+              <IoChevronForward />
+            </button>
+          )}
+          {trying && (
+            <button
+              type="button"
+              onClick={() => {
+                tryLayer("");
+                edit("");
+              }}
+            >
+              Undo
+            </button>
+          )}
+          <button type="button" className="sn-solid" aria-expanded={panel} onClick={() => toggle(!panel)}>
+            {panel ? <IoClose /> : current.allow_forks ? <IoGitBranchOutline /> : <IoLayersOutline />}
+            {panel
+              ? "Close"
+              : trying
+                ? "Edit draft"
+                : current.allow_forks
+                  ? preview
+                    ? "Go deeper"
+                    : "Fork universe"
+                  : "World layers"}
+          </button>
+        </div>
+      </div>
+      {panel && (
+        <section className="sn-layers">
+          <div>
+            <small>{preview ? "Private preview" : "Public worlds"}</small>
+            <select
+              aria-label="Choose a world"
+              value={choice}
+              onChange={(e) => switchTo(Number(e.target.value))}
+            >
+              <option value={0}>Original · @{author}</option>
+              {tree.forks.map((f) => (
+                <option key={f.id} value={f.id}>
+                  #{f.id} · @{f.creator} · {f.prompt}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ol>
+            {chain.map((item, i) => (
+              <li key={item.id || 0}>
+                <b>{i ? `#${item.id} @${item.creator}` : `Original @${author}`}</b>{" "}
+                {item.prompt || "Origami flight"}
+              </li>
+            ))}
+          </ol>
+          {current.allow_forks ? (
+            <>
+              <label htmlFor="sn-flight-prompt">Add a layer</label>
+              <input
+                id="sn-flight-prompt"
+                value={prompt}
+                maxLength={240}
+                placeholder="Try pink mountains or a slow gold ocean"
+                onChange={(e) => edit(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (prompt.trim()) {
+                      tryLayer(prompt.trim());
+                      toggle(false);
+                    }
+                  }
+                }}
+              />
+              <div className="sn-picks">
+                {["Ice city", "Gold ocean", "Neon forest", "Moon orbit"].map((p) => (
+                  <button type="button" key={p} onClick={() => edit(p)}>
+                    {p}
+                  </button>
+                ))}
+              </div>
+              <p>
+                The flight updates as you type. Try colors, terrain and speed. Every phrase changes the
+                landscape.
+              </p>
+              {!preview && (
+                <label>
+                  <input type="checkbox" checked={permit} onChange={(e) => allow(e.target.checked)} /> Let
+                  others fork my layer
+                </label>
+              )}
+              {preview && (
+                <p>This preview disappears when you exit. Publish from a post to keep a world.</p>
+              )}
+              <div className="sn-actions">
+                <button
+                  type="button"
+                  disabled={!prompt.trim()}
+                  onClick={() => {
+                    tryLayer(prompt.trim());
+                    toggle(false);
+                  }}
+                >
+                  Try it
+                </button>
+                {preview || isAuthenticated ? (
+                  <button
+                    type="button"
+                    className="sn-solid"
+                    disabled={!prompt.trim() || busy}
+                    onClick={fork}
+                  >
+                    {preview ? "Add to preview" : busy ? "Publishing…" : "Publish fork"} <IoArrowForward />
+                  </button>
+                ) : onCreatorDomain() ? (
+                  <a href={mainOrigin + "/proposals/" + id}>Open SuperNova to fork</a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      window.dispatchEvent(
+                        new CustomEvent("supernova:open-account", { detail: { mode: "login" } }),
+                      );
+                    }}
+                  >
+                    Sign in to fork
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <p>This creator has kept the world closed to forks. You can still fly through it.</p>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </section>
+      )}
+    </dialog>,
+    document.body,
+  );
+}

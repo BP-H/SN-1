@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveCreatorDomain, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,9 @@ const HOME_SCROLL_TOP_KEY = "supernova-home-scroll-top";
 export default function DesktopNav({ setShowSettings }) {
   const router = useRouter();
   const pathname = usePathname();
+  // A rewritten profile and its browser address differ during hydration.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const { t } = useI18n();
   const { userData, defaultAvatar, isAuthenticated } = useUser();
   const [readMarkers, setReadMarkers] = useState({});
@@ -114,6 +118,7 @@ export default function DesktopNav({ setShowSettings }) {
   };
 
   const openProfile = () => {
+    if (onCreatorDomain()) { window.location.assign("/"); return; }
     if (!isAuthenticated) {
       requireAccount();
       return;
@@ -144,6 +149,7 @@ export default function DesktopNav({ setShowSettings }) {
   };
 
   const goHome = () => {
+    if (leaveCreatorDomain()) return;
     setShowSettings(false);
     window.dispatchEvent(new Event("supernova:show-header"));
     if (pathname === "/") {
@@ -169,6 +175,10 @@ export default function DesktopNav({ setShowSettings }) {
   ];
 
   const isActive = (key) => {
+    if (!ready) return false;
+    if (onCreatorDomain() && (pathname === "/" || pathname.startsWith("/@") || pathname.startsWith("/id/"))) {
+      return key === "profile";
+    }
     if (key === "home") return pathname === "/";
     if (key === "discover") return pathname.startsWith("/proposals");
     if (key === "messages") return pathname.startsWith("/messages");

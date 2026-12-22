@@ -292,6 +292,7 @@ export default function HomeFeed({ setErrorMsg, setNotify, activeBE }) {
             : [],
           layout: post.media?.layout || "carousel",
           governance: post.media?.governance || null,
+          world: post.media?.world,
           video: post.media?.video || post.video || "",
           link: post.media?.link || post.link || "",
           file: post.media?.file ? absoluteApiUrl(post.media.file) : post.file ? absoluteApiUrl(post.file) : "",

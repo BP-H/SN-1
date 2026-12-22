@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveCreatorDomain, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,9 @@ export default function HeaderMobile({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  // A rewritten profile and its browser address differ during hydration.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const { t } = useI18n();
   const { userData, isAuthenticated } = useUser();
   const [readMarkers, setReadMarkers] = useState({});
@@ -128,6 +132,7 @@ export default function HeaderMobile({
   };
 
   const goHome = () => {
+    if (leaveCreatorDomain()) return;
     setShowSettings(false);
     window.dispatchEvent(new Event("supernova:show-header"));
     if (pathname === "/") {
@@ -139,6 +144,7 @@ export default function HeaderMobile({
   };
 
   const openOwnProfile = () => {
+    if (onCreatorDomain()) { window.location.assign("/"); return; }
     if (!isAuthenticated) {
       window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "login" } }));
       return;
@@ -185,6 +191,10 @@ export default function HeaderMobile({
   ];
 
   const isActive = (key) => {
+    if (!ready) return false;
+    if (onCreatorDomain() && (pathname === "/" || pathname.startsWith("/@") || pathname.startsWith("/id/"))) {
+      return key === "profile";
+    }
     if (key === "home") return pathname === "/";
     if (key === "discover") return pathname.startsWith("/proposals");
     if (key === "messages") return pathname.startsWith("/messages");

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mainOrigin, profilePath, segment, siteHost } from "./utils/profileAddresses.mjs";
+import { creatorRoute, mainOrigin, profilePath, segment, siteHost } from "./utils/profileAddresses.mjs";
 
 const privateHeaders = { "Cache-Control": "private, no-store", "Vercel-CDN-Cache-Control": "no-store" };
 
@@ -24,15 +24,6 @@ export async function middleware(request) {
   if (regular && direct === "") return unavailable(404);
   if (!regular) {
     if (!/^[a-z0-9.-]{1,239}$/.test(host)) return unavailable(404);
-    if (pathname !== "/") {
-      // Account, settings, commerce and deeper links use the trusted site.
-      const dest = new URL(mainOrigin);
-      dest.pathname = pathname;
-      if (/^\/(users|proposals|shops|messages|search)\//.test(pathname)) {
-        dest.search = request.nextUrl.search;
-      }
-      return NextResponse.redirect(dest, { status: 307, headers: privateHeaders });
-    }
     if (!["GET", "HEAD"].includes(request.method)) return unavailable(404);
   }
   const target = request.nextUrl.clone();
@@ -49,7 +40,18 @@ export async function middleware(request) {
       const profile = await response.json();
       const user = segment(profile.username);
       if (!user || (id && String(profile.account_number) !== id[1])) return unavailable(404);
-      target.pathname = "/users/" + user;
+      const route = regular ? "/users/" + user : creatorRoute(pathname, profile);
+      if (!route) {
+        const dest = new URL(mainOrigin);
+        dest.pathname = pathname;
+        if (/^\/(users|proposals|shops|messages|search)\//.test(pathname)) {
+          dest.search = request.nextUrl.search;
+          dest.searchParams.delete("_rsc");
+        }
+        return NextResponse.redirect(dest, { status: 307, headers: privateHeaders });
+      }
+      if (route === pathname) return NextResponse.next({ headers: privateHeaders });
+      target.pathname = route;
     } catch {
       return unavailable(503);
     }

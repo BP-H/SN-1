@@ -1639,3 +1639,48 @@ test("AI Actions cancel prevents publication without approval", async ({ page })
   await expect(reviewCard).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(obviousRuntimeErrors);
 });
+
+test("composer keeps worlds and forks independently opt-in and can preview before publishing", async ({ page }) => {
+  await seedPasswordSession(page);
+  await mockPublicBackend(page);
+  await page.goto("/");
+  await page.getByText("Post a signal, or ask AI...").click();
+  await page.getByPlaceholder("Share your idea, update, or question").fill("Flight test");
+  const enabled = page.getByLabel("Create a universe", { exact: true });
+  await expect(enabled).not.toBeChecked();
+  await enabled.check();
+  const forks = page.getByLabel("Let others fork this universe");
+  await expect(forks).not.toBeChecked();
+  await page.getByLabel("World prompt").fill("Ice city");
+  await page.getByRole("button", { name: "Preview universe" }).click();
+  await expect(page.getByRole("heading", { name: "Glacier" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Go deeper" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Exit universe" }).click();
+  await forks.check();
+  await enabled.uncheck();
+  await enabled.check();
+  await expect(forks).not.toBeChecked();
+  await expect(page.getByLabel("World prompt")).toHaveValue("");
+});
+
+test("map launches a private flight and can bridge to an opted-in creator", async ({ page }) => {
+  await mockPublicBackend(page);
+  await page.route("**/worlds", route => route.fulfill({ json: [
+    { id: 15, author: "syNk", host: "www.synk.church", title: "Test bridge" },
+  ] }));
+  await page.goto("/universe");
+  await page.getByRole("button", { name: "Enter universe" }).click();
+  const player = page.getByRole("dialog", { name: "Origami universe", exact: true });
+  await expect(player.locator("canvas")).toBeVisible();
+  await player.getByRole("button", { name: "Go deeper" }).click();
+  await player.getByRole("button", { name: "Ice city" }).click();
+  await player.getByRole("button", { name: "Add to preview" }).click();
+  await expect(player.getByRole("heading", { name: "Glacier" })).toBeVisible();
+  await player.getByRole("button", { name: "Browse worlds" }).click();
+  await expect(page.getByRole("link", { name: /Test bridge/ })).toHaveAttribute("href", "https://www.synk.church/proposals/15?flight=1");
+  await page.keyboard.press("Escape");
+  await expect(player).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(player).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Live Universe" })).toBeVisible();
+});

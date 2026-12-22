@@ -1,5 +1,7 @@
 "use client";
 
+import { Mark } from "@/content/universe/WorldControls";
+import { leaveCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -101,6 +103,7 @@ export default function Header({
   };
 
   const goHome = () => {
+    if (leaveCreatorDomain()) return;
     setShowNotifications(false);
     setHeaderHidden(false);
     window.dispatchEvent(new Event("supernova:show-header"));
@@ -276,6 +279,7 @@ export default function Header({
             </button>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              <a className="sn-brand-link" href="/universe" aria-label="Live Universe" title="Live Universe"><Mark/></a>
               <AssistantOrb />
               <a
                 href="https://github.com/BP-H/SN-1"

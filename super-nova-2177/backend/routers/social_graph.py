@@ -7,6 +7,8 @@ from pydantic import BaseModel
 from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
 
+from .profile_domains import connected_domains
+
 
 def create_social_graph_router(
     *,
@@ -104,7 +106,7 @@ def create_social_graph_router(
                     "source": source_key,
                     "target": target_key,
                     "strength": 0,
-                    "reasons": {"comments": 0, "replies": 0, "votes": 0, "follows": 0, "messages": 0},
+                    "reasons": {"comments": 0, "replies": 0, "votes": 0, "follows": 0},
                 }
                 edges[edge_key] = edge
             edge["strength"] = int(edge.get("strength", 0)) + amount
@@ -210,23 +212,15 @@ def create_social_graph_router(
         except Exception:
             pass
 
-        try:
-            rows = db.execute(
-                text("SELECT sender, recipient FROM direct_messages ORDER BY created_at DESC LIMIT :limit"),
-                {"limit": min(max(limit * 4, 160), 360)},
-            ).fetchall()
-            for row in rows:
-                data = getattr(row, "_mapping", row)
-                ensure_node(data["sender"], "human", "", 2)
-                ensure_node(data["recipient"], "human", "", 2)
-                add_edge(data["sender"], data["recipient"], 6, "messages")
-        except Exception:
-            pass
-
+        # Only public activity belongs on the public map.
         ordered_nodes = sorted(
             nodes.values(),
             key=lambda node: (not node.get("is_current"), -int(node.get("activity_score", 0)), node.get("username", "")),
         )[:limit]
+        domains = connected_domains(db, [node["username"] for node in ordered_nodes])
+        for node in ordered_nodes:
+            if node["username"] in domains:
+                node["connected_domain"] = domains[node["username"]]
         allowed = {node["id"] for node in ordered_nodes}
         ordered_edges = sorted(
             [edge for edge in edges.values() if edge["source"] in allowed and edge["target"] in allowed],

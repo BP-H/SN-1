@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -89,6 +90,7 @@ export default function SupernovaMenu({ open, onClose, openProfileSettings }) {
   };
 
   const goHome = () => {
+    if (leaveCreatorDomain()) return;
     onClose?.();
     window.dispatchEvent(new Event("supernova:show-header"));
     if (window.location.pathname === "/") {
