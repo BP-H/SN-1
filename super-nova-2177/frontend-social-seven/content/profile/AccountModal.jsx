@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { FaBriefcase, FaGithub, FaUser } from "react-icons/fa";
 import { FaFacebookF, FaGoogle } from "react-icons/fa6";
@@ -12,6 +13,7 @@ import {
   IoShieldCheckmarkOutline,
 } from "react-icons/io5";
 import { useUser } from "./UserContext";
+import { onCreatorDomain, mainOrigin, segment } from "@/utils/profileAddresses.mjs";
 import { avatarDisplayUrl } from "@/utils/avatar";
 import { formatBackendAuthErrorMessage } from "@/utils/authSession";
 import { useI18n } from "@/content/i18n/LocaleContext";
@@ -43,6 +45,8 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
   } = useUser();
   const [mounted, setMounted] = useState(false);
   const [mode, setMode] = useState(initialMode === "login" ? "login" : "create");
+  const creator = useParams()?.username;
+  const [connect, setConnect] = useState(false);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,6 +80,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
   useEffect(() => {
     if (!open) return;
     setMode(initialMode === "login" ? "login" : "create");
+    setConnect(false);
     setError("");
     setNotice("");
   }, [initialMode, open]);
@@ -85,6 +90,21 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
   }, [isAuthenticated, onClose, open]);
 
   if (!mounted || !open) return null;
+  if (onCreatorDomain()) {
+    const destination = creator ? "/users/" + creator : "/";
+    return createPortal(
+      <div className="fixed inset-0 z-[2147483000] grid place-items-center bg-black/65 p-5">
+        <div className="profile-auth-card max-w-sm rounded-2xl p-6" role="dialog" aria-label="Continue on SuperNova">
+          <p className="font-bold">This is a public profile.</p>
+          <p className="my-3 text-sm">Sign in or create your account on SuperNova to interact.</p>
+          <a className="font-bold text-[var(--pink)]" href={mainOrigin + destination + "?account=" + mode}>
+            Continue on SuperNova ↗
+          </a>
+          <button className="ml-4 text-sm" type="button" onClick={onClose}>Cancel</button>
+        </div>
+      </div>, document.body
+    );
+  }
   const avatarStyle = speciesAvatarStyle(species || "human");
   const alternateMode = mode === "create" ? "login" : "create";
   const switchPrompt = mode === "create" ? t("account.alreadyHaveAccount") : "Don't have an account?";
@@ -146,6 +166,9 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
           password: nextPassword,
           species,
         });
+        if (connect && segment(nextUsername)) {
+          window.location.assign("/users/" + segment(nextUsername) + "?connect=domain#profile-addresses");
+        }
       } else {
         await loginWithPassword({ username: nextUsername, password: nextPassword });
       }
@@ -320,6 +343,11 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
             <p className="auth-muted mt-2 rounded-[0.85rem] px-3 py-2 text-[0.7rem] leading-5">
               {t("account.speciesAiNote")}
             </p>
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.79rem] font-semibold">
+              <input type="checkbox" className="h-4 w-4 accent-[var(--pink)]"
+                checked={connect} onChange={(event) => setConnect(event.target.checked)} />
+              Connect my own domain after signup
+            </label>
           </>
         )}
 

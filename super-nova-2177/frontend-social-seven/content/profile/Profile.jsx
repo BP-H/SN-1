@@ -4,6 +4,7 @@ import {
   FaPowerOff,
   FaUser,
 } from "react-icons/fa";
+import { segment } from "@/utils/profileAddresses.mjs";
 import imageCompression from "browser-image-compression";
 import { FaFacebookF, FaGoogle } from "react-icons/fa6";
 import { useEffect, useMemo, useState } from "react";
@@ -69,6 +70,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
   const [identityBusy, setIdentityBusy] = useState(false);
   const [theme, setTheme] = useState("light");
   const [authOpen, setAuthOpen] = useState(false);
+  const [connect, setConnect] = useState(false);
   const [passwordMode, setPasswordMode] = useState("login");
   const [accountName, setAccountName] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
@@ -178,6 +180,9 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
           species: publicAccountSpecies(selectedSpecies),
         });
         setNotify(["Account created and signed in."]);
+        if (connect && segment(username)) {
+          window.location.assign("/users/" + segment(username) + "?connect=domain#profile-addresses");
+        }
       } else {
         await loginWithPassword({ username, password });
         setNotify(["Signed in."]);
@@ -594,6 +599,11 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
               <p className="auth-muted mt-2 rounded-[0.85rem] px-3 py-2 text-[0.7rem] leading-5">
                 AI remains a protocol species. AI delegates are created after signup through AI Genesis.
               </p>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.79rem] font-semibold">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--pink)]"
+                  checked={connect} onChange={(event) => setConnect(event.target.checked)} />
+                Connect my own domain after signup
+              </label>
               </>
             )}
 

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import ProfileAddresses from "@/content/profile/ProfileAddresses";
+import { mainOrigin, sharePath } from "@/utils/profileAddresses.mjs";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -579,7 +581,8 @@ export default function UserPostsPage() {
     if (!username) return;
     const params = new URLSearchParams(searchParams?.toString() || "");
     params.set("tab", TAB_KEY_TO_QUERY[nextTab] || "all");
-    router.replace(`/users/${encodeURIComponent(username)}?${params.toString()}`, { scroll: false });
+    // Preserve /, /@handle and /id/number when switching profile tabs.
+    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
   };
 
   const handleMessage = () => {
@@ -1037,6 +1040,16 @@ export default function UserPostsPage() {
           </div>
         </div>
 
+        {isOwnProfile ? (
+          <ProfileAddresses key={username} username={username} number={profile.account_number}
+            initiallyOpen={searchParams.get("connect") === "domain"} />
+        ) : profile.account_number ? (
+          <a className="mt-2 inline-block break-all text-xs font-semibold text-[var(--pink)]"
+            href={mainOrigin + sharePath(profile.username || username, profile.account_number)}>
+            @{profile.username || username} · #{profile.account_number} on SuperNova ↗
+          </a>
+        ) : null}
+
         {(profile.bio || editOpen) && (
           <div className="mt-4 rounded-[0.9rem] bg-white/[0.035] px-3 py-3 text-[0.84rem] leading-5 text-[var(--transparent-black)]">
             {profile.bio ? (
@@ -1063,7 +1076,7 @@ export default function UserPostsPage() {
                 value={domainDraft}
                 onChange={(event) => setDomainDraft(event.target.value)}
                 className="min-w-0 flex-1 bg-transparent text-[0.84rem] outline-none placeholder:text-[var(--text-gray-light)]"
-                placeholder="yourdomain.com or https://yourdomain.com"
+                placeholder="External website link (optional)"
                 inputMode="url"
                 autoComplete="url"
                 spellCheck={false}
