@@ -153,3 +153,32 @@ def test_provider_uses_project_specific_record():
             {"type": "CNAME", "name": host, "value": "provided.example."}
         ]
         api.post.assert_called_once_with("/v10/projects/project/domains", json={"name": host})
+
+
+def test_discovery_revalidates_stale_destinations_without_a_direct_visit(service):
+    c, engine = service
+    host = "photos.rosegallery.com"
+    proof = c.post("mine", json={"host": host}, headers=headers()).json()["value"]
+    with patch.object(addr, "matches_dns", return_value=True):
+        assert c.post("mine/verify", headers=headers()).is_success
+    with Session(engine) as db:
+        db.execute(text("UPDATE profile_domains SET checked=0"))
+        db.commit()
+        with patch.object(addr, "matches_dns", return_value=False):
+            assert addr.connected_domains(db, ["Rose", "syNk"]) == {"syNk": "www.synk.church"}
+        with patch.object(addr, "matches_dns", return_value=True) as check:
+            assert addr.connected_domains(db, ["Rose", "Rose"]) == {"Rose": host}
+            assert addr.connected_domains(db, ["Rose"]) == {"Rose": host}
+            assert c.get("resolve?host=" + host).json()["username"] == "Rose"
+            check.assert_called_once_with(host, proof)
+        db.execute(text("UPDATE profile_domains SET checked=0"))
+        db.commit()
+
+        def disconnect_while_checking(*_):
+            with Session(engine) as other:
+                other.execute(text("UPDATE profile_domains SET active_host=NULL WHERE account_id=12"))
+                other.commit()
+            return True
+
+        with patch.object(addr, "matches_dns", side_effect=disconnect_while_checking):
+            assert addr.connected_domains(db, ["Rose"]) == {}

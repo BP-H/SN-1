@@ -285,6 +285,7 @@ export default function Proposal({ activeBE, setErrorMsg, setNotify }) {
                       : [],
                     layout: post.media?.layout || "carousel",
                     governance: post.media?.governance || null,
+                    world: post.media?.world,
                     video: post.media?.video || post.video || "",
                     link: post.media?.link || post.link || "",
                     file: post.media?.file

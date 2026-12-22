@@ -1684,3 +1684,20 @@ test("map launches a private flight and can bridge to an opted-in creator", asyn
   await expect(player).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Live Universe" })).toBeVisible();
 });
+
+test("opted-in posts keep their world on Discover and in Bookmarks", async ({ page }) => {
+  const post = {
+    id: 31337, title: "Paper sea", text: "A shared world", userName: "River",
+    userInitials: "RI", author_type: "human", time: "2026-12-01T09:00:00Z",
+    media: { world: { prompt: "Gold ocean", allow_forks: false } },
+    comments: [], likes: [], dislikes: [],
+  };
+  await mockPublicBackend(page, [post]);
+  await page.route("**/proposals/31337", route => route.fulfill({ json: post }));
+  await page.addInitScript(() => localStorage.setItem("supernova_fe7_bookmarks", "[31337]"));
+  for (const path of ["/proposals", "/bookmarks"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Enter universe" }).first()).toBeVisible();
+    await expect(page.getByLabel("Create a universe", { exact: true })).toHaveCount(0);
+  }
+});
