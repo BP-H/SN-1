@@ -4,6 +4,7 @@
   z-index: 9050;
   color: #fff;
   background: #09080e;
+  box-shadow: 0 0 0 24px #09080e;
   isolation: isolate;
   overflow: hidden;
   --gap: clamp(16px, 3vw, 52px);

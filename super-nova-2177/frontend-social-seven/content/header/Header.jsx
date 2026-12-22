@@ -268,7 +268,7 @@ export default function Header({
                 <span className="mobile-brand truncate text-[clamp(0.78rem,3.25vw,1rem)] font-black text-[var(--text-black)]">
                   VA
                 </span>
-                <span className="hidden shrink-0 text-[0.54rem] font-bold tracking-[0.18em] text-[var(--text-gray-light)] min-[400px]:inline">
+                <span className="hidden shrink-0 text-[0.54rem] font-bold tracking-[0.18em] text-[var(--text-gray-light)] min-[521px]:inline">
                   2177
                 </span>
               </div>
@@ -278,7 +278,7 @@ export default function Header({
               </p>
             </button>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="sn-header-tools flex shrink-0 items-center gap-1.5">
               <a className="sn-brand-link" href="/universe" aria-label="Live Universe" title="Live Universe"><Mark/></a>
               <AssistantOrb />
               <a

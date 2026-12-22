@@ -556,3 +556,28 @@ dialog.sn-player {
     }
   }
 }
+
+/* Leave room for the bird without truncating the SuperNova wordmark. */
+@media (max-width: 520px) {
+  .mobile-top-content {
+    gap: 7px;
+  }
+  .mobile-top-content .sn-header-tools {
+    gap: 4px;
+  }
+  .mobile-top-content .mobile-brand {
+    letter-spacing: 0.085em;
+  }
+}
+@media (max-width: 355px) {
+  .mobile-top-content {
+    gap: 4px;
+  }
+  .mobile-top-content .mobile-brand {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .mobile-top-content .sn-header-tools {
+    gap: 2px;
+  }
+}
