@@ -1,5 +1,7 @@
 "use client";
 
+import { activeRoute } from "./Destinations";
+
 import { leaveCreatorDomain, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -21,9 +23,7 @@ import { usePageVisible } from "@/utils/pageVisibility";
 const READ_PREFIX = "supernova_dm_seen::";
 const HOME_SCROLL_TOP_KEY = "supernova-home-scroll-top";
 
-export default function HeaderMobile({
-  setShowSettings,
-}) {
+export default function HeaderMobile() {
   const router = useRouter();
   const pathname = usePathname();
   // A rewritten profile and its browser address differ during hydration.
@@ -118,7 +118,6 @@ export default function HeaderMobile({
       return;
     }
     if (typeof document === "undefined") return;
-    setShowSettings(false);
     const button = document.getElementById("global-create-post-btn");
     if (button) {
       // If we are already on the home feed, just click the hidden toggle button and scroll up
@@ -133,7 +132,6 @@ export default function HeaderMobile({
 
   const goHome = () => {
     if (leaveCreatorDomain()) return;
-    setShowSettings(false);
     window.dispatchEvent(new Event("supernova:show-header"));
     if (pathname === "/") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -149,7 +147,6 @@ export default function HeaderMobile({
       window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "login" } }));
       return;
     }
-    setShowSettings(false);
     const username = userData?.name?.trim();
     router.push(username ? `/users/${encodeURIComponent(username)}` : "/profile");
   };
@@ -160,7 +157,7 @@ export default function HeaderMobile({
       key: "discover",
       label: t("nav.discover"),
       icon: IoCompassOutline,
-      onClick: () => { setShowSettings(false); router.push("/proposals"); },
+      onClick: () => { router.push("/proposals"); },
     },
     {
       key: "create",
@@ -178,7 +175,6 @@ export default function HeaderMobile({
           window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "login" } }));
           return;
         }
-        setShowSettings(false);
         router.push("/messages");
       },
     },
@@ -190,17 +186,7 @@ export default function HeaderMobile({
     },
   ];
 
-  const isActive = (key) => {
-    if (!ready) return false;
-    if (onCreatorDomain() && (pathname === "/" || pathname.startsWith("/@") || pathname.startsWith("/id/"))) {
-      return key === "profile";
-    }
-    if (key === "home") return pathname === "/";
-    if (key === "discover") return pathname.startsWith("/proposals");
-    if (key === "messages") return pathname.startsWith("/messages");
-    if (key === "profile") return pathname.startsWith("/profile") || pathname.startsWith("/users/");
-    return false;
-  };
+  const current = ready ? activeRoute(pathname) : null;
 
   return (
     <div data-mobile-nav className="mobile-bottom-shell fixed inset-x-0 bottom-0 z-[9400] w-full">
@@ -209,7 +195,7 @@ export default function HeaderMobile({
           <div className="mobile-nav-grid grid grid-cols-5 items-center gap-1">
             {items.map((item) => {
               const Icon = item.icon;
-              const active = isActive(item.key);
+              const active = current === item.key;
 
               if (item.isPrimary) {
                 return (
@@ -239,6 +225,7 @@ export default function HeaderMobile({
                     event.stopPropagation();
                     item.onClick();
                   }}
+                  aria-current={active ? "page" : undefined}
                   className="mobile-nav-item relative flex min-h-[3.6rem] flex-col items-center justify-center gap-1 rounded-[1rem] px-1 py-2"
                 >
                   <Icon

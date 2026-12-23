@@ -463,7 +463,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
             <span className="font-bold text-[var(--text-black)]">
               {publicAccountSpeciesLabel(selectedSpecies || userData.species)}
             </span>
-            . AI is a protocol actor type; create AI delegates through AI Genesis instead of switching this account into AI.
+            . Create and manage AI delegates in AI Genesis.
           </div>
         </div>
       )}

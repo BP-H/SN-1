@@ -1,5 +1,7 @@
 "use client";
 
+import { activeRoute, destinations, visit } from "./Destinations";
+
 import { leaveCreatorDomain, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,7 +25,7 @@ import { useUser } from "@/content/profile/UserContext";
 const READ_PREFIX = "supernova_dm_seen::";
 const HOME_SCROLL_TOP_KEY = "supernova-home-scroll-top";
 
-export default function DesktopNav({ setShowSettings }) {
+export default function DesktopNav() {
   const router = useRouter();
   const pathname = usePathname();
   // A rewritten profile and its browser address differ during hydration.
@@ -123,7 +125,6 @@ export default function DesktopNav({ setShowSettings }) {
       requireAccount();
       return;
     }
-    setShowSettings(false);
     const username = userData?.name?.trim();
     router.push(username ? `/users/${encodeURIComponent(username)}` : "/profile");
   };
@@ -133,7 +134,6 @@ export default function DesktopNav({ setShowSettings }) {
       requireAccount();
       return;
     }
-    setShowSettings(false);
     const button = document.getElementById("global-create-post-btn");
     if (button) {
       button.click();
@@ -150,7 +150,6 @@ export default function DesktopNav({ setShowSettings }) {
 
   const goHome = () => {
     if (leaveCreatorDomain()) return;
-    setShowSettings(false);
     window.dispatchEvent(new Event("supernova:show-header"));
     if (pathname === "/") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -164,6 +163,9 @@ export default function DesktopNav({ setShowSettings }) {
     { key: "menu", label: t("common.menu"), icon: IoMenu, action: openSupernovaMenu },
     { key: "home", label: t("nav.home"), icon: IoHome, action: goHome },
     { key: "discover", label: t("nav.discover"), icon: IoCompassOutline, action: () => router.push("/proposals") },
+    ...destinations.map(({ key, icon, path }) => ({
+      key, icon, label: t("nav." + key), action: event => visit(router, path, event),
+    })),
     {
       key: "messages",
       label: t("nav.messages"),
@@ -174,17 +176,7 @@ export default function DesktopNav({ setShowSettings }) {
     { key: "profile", label: t("nav.profile"), icon: IoPersonOutline, action: openProfile },
   ];
 
-  const isActive = (key) => {
-    if (!ready) return false;
-    if (onCreatorDomain() && (pathname === "/" || pathname.startsWith("/@") || pathname.startsWith("/id/"))) {
-      return key === "profile";
-    }
-    if (key === "home") return pathname === "/";
-    if (key === "discover") return pathname.startsWith("/proposals");
-    if (key === "messages") return pathname.startsWith("/messages");
-    if (key === "profile") return pathname.startsWith("/profile") || pathname.startsWith("/users/");
-    return false;
-  };
+  const current = ready ? activeRoute(pathname) : null;
 
   return (
     <aside className="desktop-shell-nav">
@@ -196,11 +188,12 @@ export default function DesktopNav({ setShowSettings }) {
       <nav className="desktop-nav-list" aria-label={t("nav.desktopNavigation")}>
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = isActive(item.key);
+          const active = current === item.key;
           return (
             <button
               key={item.key}
               type="button"
+              aria-current={active ? "page" : undefined}
               onClick={item.action}
               className={`desktop-nav-item ${active ? "desktop-nav-item-active" : ""}`}
             >
@@ -214,7 +207,8 @@ export default function DesktopNav({ setShowSettings }) {
 
       <button
         type="button"
-        onClick={openProfile}
+        onClick={isAuthenticated ? () => visit(router, "/profile") : requireAccount}
+        aria-label={isAuthenticated ? t("account.profileSettings") : t("account.signIn")}
         className="desktop-account-card"
       >
         <img
@@ -230,7 +224,7 @@ export default function DesktopNav({ setShowSettings }) {
             {isAuthenticated ? userData?.name : t("account.signIn")}
           </span>
           <span className="block truncate text-[0.68rem] text-[var(--text-gray-light)]">
-            {isAuthenticated ? userData?.species || "human" : t("account.activateIdentity")}
+            {isAuthenticated ? t("account.profileSettings") : t("account.activateIdentity")}
           </span>
         </span>
         <IoSettingsOutline className="shrink-0 text-[var(--text-gray-light)]" />

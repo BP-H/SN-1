@@ -1,15 +1,28 @@
+import { IoBagHandleOutline, IoStorefrontOutline } from "react-icons/io5";
 import Link from "next/link";
 import { availability, editionLabel } from "./catalog";
 import "./shop.css";
 
-export function Frame({ children, shop }) {
+export function Frame({ children, shop, receipt = false, manage = false, collection = false }) {
+  if (manage) return <div className="edition-shell edition-social">{children}</div>;
+  if (!receipt) return (
+    <div className="edition-shell edition-social">
+      <nav aria-label="Shop navigation" className="edition-subnav">
+        {collection ? <strong><IoBagHandleOutline />{shop && !shop.official ? "Creator shop" : "Shop"}</strong> :
+          <Link href={shop?.path || "/shop"}><IoBagHandleOutline />{shop ? "Back to collection" : "Browse shop"}</Link>}
+        <Link href="/settings/shop" prefetch={false}><IoStorefrontOutline />My shop</Link>
+      </nav>
+      <div className="edition-body">{children}</div>
+      <footer className="edition-footer"><Link href="/">SuperNova 2177</Link><Link href="/about">About the project</Link></footer>
+    </div>
+  );
   return <div className="edition-shell">
     <header className="edition-nav">
-      <Link href="/about" aria-label="SuperNova 2177 About" className="edition-wordmark">superNova<span>2177</span></Link>
+      <Link href="/" aria-label="SuperNova 2177 Home" className="edition-wordmark">superNova<span>2177</span></Link>
       <nav aria-label="Shop navigation">
         <Link href={shop?.path || "/shop"}>Collection</Link>
         <Link href="/about">About</Link>
-        <Link href="/profile">My profile</Link>
+        <Link href="/profile">Profile settings</Link>
       </nav>
     </header>
     <div className="edition-body">{children}</div>

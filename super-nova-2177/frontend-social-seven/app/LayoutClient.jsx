@@ -2,12 +2,11 @@
 
 import { Analytics } from "@vercel/analytics/next";
 import { usePathname } from "next/navigation";
+import { CreatorTools } from "@/content/header/Destinations";
 import HeaderWrapper from "@/content/header/HeaderWrapper";
 import { ActiveBEProvider } from "@/content/ActiveBEContext";
 import { LocaleProvider } from "@/content/i18n/LocaleContext";
 import { UserProvider } from "@/content/profile/UserContext";
-import ErrorBanner from "@/content/Error";
-import Notification from "@/content/Notification";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
@@ -32,17 +31,17 @@ function createQueryClient() {
 
 export default function LayoutClient({ children }) {
   const path = usePathname() || "";
-  if (/^\/(shop|shops|pieces)(\/|$)/.test(path) || path === "/settings/shop") {
-    return <><main id="main-content">{children}</main>{!path.startsWith("/shop/receipt/") && <Analytics/>}</>;
-  }
-  return <><SocialLayout>{children}</SocialLayout><Analytics/></>;
+  // The receipt URL is private. Keep it free of analytics and global activity requests.
+  if (path.startsWith("/shop/receipt/")) return <main id="main-content">{children}</main>;
+  const settings = ["/profile", "/settings/shop", "/settings/ai-delegates"].includes(path);
+  const wide = settings || /^\/(?:shop|shops|pieces)(?:\/|$)/.test(path);
+  return <><SocialLayout wide={wide}>
+    {settings ? <div className="sn-workspace"><CreatorTools />{children}</div> : children}
+  </SocialLayout><Analytics/></>;
 }
 
-function SocialLayout({ children }) {
+function SocialLayout({ children, wide }) {
   const [queryClient] = useState(() => createQueryClient());
-  const [errorMsg, setErrorMsg] = useState([]);
-  const [notify, setNotify] = useState([]);
-  const [showSettings, setShowSettings] = useState(false);
   const inputRef = useRef(null);
   const focusSearchInput = useCallback(() => {
     if (inputRef.current) inputRef.current.focus();
@@ -56,20 +55,12 @@ function SocialLayout({ children }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {errorMsg.length > 0 && <ErrorBanner messages={errorMsg} />}
-      {notify.length > 0 && <Notification messages={notify} />}
       <LocaleProvider>
         <SearchInputContext.Provider value={{ inputRef, focusSearchInput }}>
           <UserProvider>
             <ActiveBEProvider>
-              <HeaderWrapper
-                showSettings={showSettings}
-                setShowSettings={setShowSettings}
-                setNotify={setNotify}
-                errorMsg={errorMsg}
-                setErrorMsg={setErrorMsg}
-              />
-              <main id="main-content" className="app-shell w-full">{children}</main>
+              <HeaderWrapper wide={wide} />
+              <main id="main-content" className={wide ? "app-shell sn-wide" : "app-shell w-full"}>{children}</main>
             </ActiveBEProvider>
           </UserProvider>
         </SearchInputContext.Provider>

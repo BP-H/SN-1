@@ -30,7 +30,7 @@ export function postFlight(post) {
   return creatorLink(post.host, `/proposals/${post.id}?flight=1`);
 }
 
-export default function WorldDirectory({ current }) {
+export default function WorldDirectory({ current, onBrowse }) {
   const ref = useRef(null);
   const [open, set] = useState(false);
   const [search, filter] = useState("");
@@ -49,6 +49,7 @@ export default function WorldDirectory({ current }) {
         title="Jump to another world"
         onClick={() => {
           set(true);
+          onBrowse?.(true);
           ref.current.showModal();
         }}
       >
@@ -59,7 +60,7 @@ export default function WorldDirectory({ current }) {
         className="sn-directory"
         ref={ref}
         aria-label="Browse worlds"
-        onClose={() => set(false)}
+        onClose={() => { set(false); onBrowse?.(false); }}
         onCancel={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >

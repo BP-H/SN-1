@@ -48,10 +48,12 @@ export default function SocialConstellation({ graph, small = false, children }) 
       return closest;
     };
     stage.onpointerdown = (e) => {
+      if (start || e.button !== 0) return;
       stage.setPointerCapture(e.pointerId);
-      start = { x: e.clientX, y: e.clientY, spin: model.spin, tilt: model.tilt };
+      start = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: model.spin, tilt: model.tilt };
     };
     stage.onpointermove = (e) => {
+      if (start && start.id !== e.pointerId) return;
       if (start) {
         model.spin = start.spin + (e.clientX - start.x) * 0.007;
         model.tilt = clamp(start.tilt + (e.clientY - start.y) * 0.002, -0.3, 0.3);
@@ -63,7 +65,8 @@ export default function SocialConstellation({ graph, small = false, children }) 
       if (reduced || start) drawing.redraw();
     };
     stage.onpointerup = (e) => {
-      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) {
+      if (start?.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) {
         const id = hit(e);
         select(id || "");
       }
@@ -71,8 +74,8 @@ export default function SocialConstellation({ graph, small = false, children }) 
       model.hover = null;
       drawing.redraw();
     };
-    stage.onpointercancel = () => {
-      start = null;
+    stage.onpointercancel = stage.onlostpointercapture = (e) => {
+      if (e.pointerId === start?.id) start = null;
     };
     stage.onpointerleave = () => {
       model.hover = null;
@@ -85,6 +88,7 @@ export default function SocialConstellation({ graph, small = false, children }) 
         stage.onpointerup =
         stage.onpointerleave =
         stage.onpointercancel =
+        stage.onlostpointercapture =
           null;
     };
   }, [layout, small]);

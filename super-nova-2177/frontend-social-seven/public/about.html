@@ -29,7 +29,7 @@ a:focus-visible{outline:2px solid var(--pink);outline-offset:4px}
 canvas#stars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0.32}
 
 nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.25rem 2.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;background:rgba(10,10,10,0.94);border-bottom:1px solid var(--border);backdrop-filter:blur(8px)}
-.nav-logo{display:flex;align-items:center;gap:0.65rem;font-family:'Playfair Display',serif;font-size:1.1rem;letter-spacing:0.05em;color:var(--white)}
+.nav-logo{text-decoration:none;display:flex;align-items:center;gap:0.65rem;font-family:'Playfair Display',serif;font-size:1.1rem;letter-spacing:0.05em;color:var(--white)}
 .nav-logo::before{content:'';flex:none;width:0.48rem;height:0.48rem;border-radius:50%;background:var(--pink)}
 .nav-links{display:flex;gap:2rem;align-items:center}
 .nav-links a{color:var(--off);text-decoration:none;font-size:0.85rem;letter-spacing:0.08em;text-transform:uppercase;transition:color 0.2s}
@@ -48,7 +48,8 @@ section{position:relative;z-index:1;scroll-margin-top:5.25rem}
 .hero h1{font-family:'Playfair Display',serif;font-size:clamp(2.4rem,5.5vw,4.4rem);line-height:1.14;font-weight:700;margin-bottom:1.5rem;max-width:14ch;opacity:0;animation:fadeUp 0.8s 0.4s forwards}
 .hero h1 em{font-style:italic}
 .hero-sub{font-size:1.15rem;color:var(--off);max-width:620px;line-height:1.8;margin-bottom:2.5rem;opacity:0;animation:fadeUp 0.8s 0.6s forwards}
-.hero-actions{display:flex;gap:1rem;flex-wrap:wrap;opacity:0;animation:fadeUp 0.8s 0.8s forwards}
+.hero-actions a{display:grid;place-items:center;min-height:44px;text-align:center;line-height:1.28}
+.hero-actions{display:flex;gap:0.7rem;flex-wrap:wrap;opacity:0;animation:fadeUp 0.8s 0.8s forwards}
 .btn-primary{background:var(--pink);color:var(--bg);padding:0.85rem 2rem;border-radius:6px;text-decoration:none;font-weight:500;font-size:0.95rem;transition:all 0.2s;display:inline-block}
 .btn-primary:hover{background:var(--pink-bright);transform:translateY(-1px)}
 .btn-secondary{border:1px solid var(--border);color:var(--off);padding:0.85rem 2rem;border-radius:6px;text-decoration:none;font-size:0.95rem;transition:all 0.2s;display:inline-block}
@@ -131,6 +132,7 @@ footer a:hover{color:var(--pink)}
   .hero-eyebrow,.hero h1,.hero-sub,.hero-actions,.hero-rule,.hero-stat-row{opacity:1!important}
 }
 
+@media(min-width:769px){.hero-actions a{padding-inline:1.4rem}}
 @media(max-width:900px){
   .nav-links{gap:1rem}
 }
@@ -138,6 +140,8 @@ footer a:hover{color:var(--pink)}
   nav{padding:1rem 1.25rem}
   .nav-links > a{display:none}
   .nav-links .nav-cta{padding-inline:0.85rem}
+  .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.55rem}
+  .hero-actions a{padding:.74rem .35rem;font-size:.9rem}
   .hero{padding:7rem 1.25rem 4rem}
   .trust,.contact{padding:4.5rem 1.25rem}
   .faq,.programs{padding:4.5rem 1.25rem}
@@ -160,7 +164,7 @@ footer a:hover{color:var(--pink)}
 <canvas id="stars"></canvas>
 
 <nav>
-  <div class="nav-logo">SuperNova 2177</div>
+  <a class="nav-logo" href="/">SuperNova 2177</a>
   <div class="nav-links">
     <a href="#layers">Layers</a>
     <a href="#programs">Programs</a>
@@ -186,6 +190,8 @@ footer a:hover{color:var(--pink)}
   <p class="hero-sub">SuperNova 2177 is a nonprofit, public-interest space where people, AI, and organizations coordinate in the open. Your identity and your voice stay yours — AI can help, but people make the decisions.</p>
   <div class="hero-actions">
     <a href="https://www.2177.tech" class="btn-primary">Open the app</a>
+    <a href="/settings/ai-delegates" class="btn-secondary">AI Genesis</a>
+    <a href="/universe" class="btn-secondary">Worlds</a>
     <a href="/shop" class="btn-secondary">Shop the collection</a>
     <a href="/donate" class="btn-secondary">Donate</a>
     <a href="#faq" class="btn-secondary">Read the FAQ</a>

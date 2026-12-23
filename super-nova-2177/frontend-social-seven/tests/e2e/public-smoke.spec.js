@@ -1310,12 +1310,18 @@ test("AI Genesis settings list falls back from generic delegate names to handles
   await expect(page.getByRole("heading", { name: "AI Genesis" })).toBeVisible();
   await expect(page.locator(".ai-genesis-surface")).toBeVisible();
   await expect(page.locator(".ai-genesis-panel").first()).toBeVisible();
-  await expect(page.locator(".ai-delegate-scroll-area").first()).toBeVisible();
-  await expect(page.locator(".ai-delegate-scroll-area").first()).toHaveCSS("overscroll-behavior-y", "contain");
   await expect(page.locator(".ai-genesis-panel").first()).toHaveCSS("background-color", "rgba(245, 248, 253, 0.96)");
   await expect(page.getByRole("link", { name: "@nova-abc123" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Nova Ethics Reviewer" })).toBeVisible();
   await expect(page.getByRole("link", { name: "SuperNova AI delegate" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "My delegates (2)" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Create delegate", exact: true }).click();
+  await expect(page.locator(".ai-delegate-scroll-area").first()).toBeVisible();
+  await expect(page.locator(".ai-delegate-scroll-area").first()).toHaveCSS("overscroll-behavior-y", "contain");
+  await page.getByLabel("AI name", { exact: true }).fill("Ada");
+  await page.getByRole("button", { name: "My delegates (2)" }).click();
+  await page.getByRole("button", { name: "Create delegate", exact: true }).click();
+  await expect(page.getByLabel("AI name", { exact: true })).toHaveValue("Ada");
   await expect(page.locator("body")).not.toContainText(obviousRuntimeErrors);
 });
 
@@ -1722,4 +1728,59 @@ test("public prompts are retired and private drafts require a device connection"
   expect(noKey.status()).toBe(428);
   expect(noKey.headers()["cache-control"]).toContain("no-store");
   expect((await request.post(path, { headers: { ...member, Origin: "https://outside.example" }, data: {} })).status()).toBe(403);
+});
+
+test("mobile shortcuts, keyboard drawer and guest seller sign-in share one shell", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await mockPublicBackend(page);
+  await page.goto("/");
+  const quick = page.locator(".sn-shortcuts");
+  await expect(quick.getByRole("link", { name: "Worlds" })).toHaveAttribute("href", "/universe");
+  await expect(quick.getByRole("link", { name: "Shop" })).toHaveAttribute("href", "/shop");
+  await quick.getByRole("link", { name: "AI Genesis" }).click();
+  await expect(page.getByRole("heading", { name: "AI Genesis" })).toBeVisible();
+  const opener = page.getByRole("button", { name: "Open SuperNova menu" });
+  await opener.click();
+  const drawer = page.locator(".supernova-menu-drawer");
+  await expect(drawer.getByRole("button", { name: "AI Genesis" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Shift+Tab");
+  await expect(drawer.locator("button").last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await page.locator(".sn-creator-tools").getByRole("link", { name: "My shop" }).click();
+  await page.locator(".edition-panel").getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator(".profile-auth-card")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".profile-auth-card")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("desktop creator tools retain shop drafts across panels and focus the requested delegate", async ({ page }) => {
+  await seedPasswordSession(page);
+  await mockPublicBackend(page);
+  await mockAiDelegates(page, [
+    smokeDelegate({ id: 177, username: "nova-one", display_name: "Nova One" }),
+    smokeDelegate({ id: 178, username: "nova-two", display_name: "Nova Two" }),
+  ]);
+  await page.route("**/commerce/me", route => route.fulfill({ json: { name: "Sample", pieces: [], enabled: false } }));
+  await page.route("**/commerce/me/orders", route => route.fulfill({ json: [] }));
+  await page.goto("/settings/ai-delegates?delegate=178");
+  await expect(page.locator(".desktop-nav-item").filter({ hasText: "AI Genesis" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".ai-genesis-panel").first().getByRole("link", { name: "Nova Two" })).toBeVisible();
+  await page.locator(".sn-creator-tools").getByRole("link", { name: "My shop" }).click();
+  const panel = page.locator(".edition-panel");
+  await panel.getByLabel("Shop name").fill("Paper wings");
+  await panel.getByRole("button", { name: "Editions" }).click();
+  await panel.getByText("Create an edition").click();
+  await panel.getByLabel("Work title").fill("Flight");
+  await panel.getByLabel("Format").selectOption("download");
+  await expect(panel.getByLabel("Number of physical copies")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Orders" }).click();
+  await expect(panel.getByText("Your paid orders will appear here.")).toBeVisible();
+  await panel.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(panel.getByLabel("Shop name")).toHaveValue("Paper wings");
+  await panel.getByRole("button", { name: "Editions" }).click();
+  await expect(panel.getByLabel("Work title")).toHaveValue("Flight");
+  await page.locator(".desktop-nav-list").getByRole("button", { name: "AI Genesis" }).click();
+  await expect(page.getByRole("heading", { name: "AI Genesis" })).toBeVisible();
 });

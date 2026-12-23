@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
+import "@/content/header/navigation.css";
 import LayoutClient from "./LayoutClient";
 import { API_BASE_URL } from "@/utils/apiBase";
 
