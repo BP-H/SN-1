@@ -1,7 +1,8 @@
 import datetime
 from typing import Callable, Optional, Type
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from .agent_connections import agent_key
+from fastapi import APIRouter, Request, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -224,6 +225,7 @@ def create_ai_actions_router(
 
     @router.post("/connector/actions/draft-ai-delegate-review", summary="Draft a locked-charter AI delegate review without executing it")
     def connector_draft_ai_delegate_review(
+        request: Request,
         payload: ConnectorDraftAiDelegateReviewIn,
         authorization: Optional[str] = Header(default=None),
         db: Session = Depends(get_db),
@@ -283,6 +285,7 @@ def create_ai_actions_router(
             display_name = getattr(requester, "username", "")
 
         review = generate_locked_ai_review(
+            api_key=agent_key(db, requester, request.headers.get('x-sn-device')),
             proposal=proposal,
             actor_payload={
                 **actor_metadata,
@@ -334,6 +337,7 @@ def create_ai_actions_router(
 
     @router.post("/connector/actions/draft-ai-delegate-comment", summary="Draft a locked-charter AI delegate comment without publishing")
     def connector_draft_ai_delegate_comment(
+        request: Request,
         payload: ConnectorDraftAiDelegateCommentIn,
         authorization: Optional[str] = Header(default=None),
         db: Session = Depends(get_db),
@@ -397,6 +401,7 @@ def create_ai_actions_router(
         actor_metadata["ai_actor_context"] = build_ai_actor_context(db, actor_payload)
         display_name = actor_payload.get("display_name") or actor_payload.get("username")
         comment_draft = generate_locked_ai_delegate_comment(
+            api_key=agent_key(db, requester, request.headers.get('x-sn-device')),
             proposal=proposal,
             actor_payload={
                 **actor_metadata,
@@ -449,6 +454,7 @@ def create_ai_actions_router(
 
     @router.post("/connector/actions/draft-ai-delegate-post", summary="Draft a locked-charter AI delegate post without publishing")
     def connector_draft_ai_delegate_post(
+        request: Request,
         payload: AiDelegatePostDraftIn,
         authorization: Optional[str] = Header(default=None),
         db: Session = Depends(get_db),
@@ -473,6 +479,7 @@ def create_ai_actions_router(
         actor_metadata = ai_delegate_action_metadata(actor_payload)
         actor_metadata["ai_actor_context"] = build_ai_actor_context(db, actor_payload)
         post_draft = generate_ai_delegate_post_draft(
+            api_key=agent_key(db, requester, request.headers.get('x-sn-device')),
             actor_payload={
                 **actor_metadata,
                 "display_name": actor_payload.get("display_name") or actor_payload.get("username"),

@@ -25,8 +25,8 @@ class Fork(World):
 def new_world(value, kind):
     if not value:
         return None
-    if kind != "post":
-        raise HTTPException(422, "Worlds are available on regular posts.")
+    if kind not in ("post", "decision"):
+        raise HTTPException(422, "Add a decision world before publishing.")
     try:
         if len(value) <= 4096:
             return World.model_validate_json(value).model_dump()
@@ -69,8 +69,10 @@ def create_world_router(get_db, get_user, proposal, payload_dict):
         if row is None:
             raise HTTPException(404, "Post not found.")
         data = payload_dict(row.payload)
-        if data.get("governance_kind", "post") != "post":
-            raise HTTPException(422, "Worlds are available on regular posts.")
+        # A decision can have a world at creation. No retroactive additions
+        # after voting opens. Forks are separate from governance fields.
+        if data.get("governance_kind", "post") != "post" and not data.get("world"):
+            raise HTTPException(422, "Add a decision world before publishing.")
         return row, data
 
     def tree(data):

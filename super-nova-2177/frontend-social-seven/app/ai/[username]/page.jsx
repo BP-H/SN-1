@@ -272,7 +272,7 @@ export default function AiActorPage() {
                 </p>
               </div>
               <p className="mt-2 text-[0.68rem] leading-4 text-[var(--text-gray-light)]">
-                Per-delegate private API connections are deferred until encrypted server-side secret storage exists. No raw provider keys are shown or stored here.
+                Public labels describe this delegate. Only the custodian can connect a private account and approve drafts.
               </p>
             </div>
 

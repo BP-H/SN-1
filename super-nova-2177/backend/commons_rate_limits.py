@@ -82,6 +82,7 @@ def _rate_limit_path_bucket(method: str, path: str) -> Optional[str]:
     if clean_method == "POST" and (
         "/draft-ai-" in clean_path
         or clean_path == "/ai/delegates/persona-draft"
+        or clean_path == "/ai/connection"
         or clean_path == "/connector/actions/draft-ai-review"
     ):
         return "ai_generation"

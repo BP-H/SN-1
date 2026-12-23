@@ -1,5 +1,6 @@
 import { TAU, clamp, crystal, face, glow, randomSeries, spark, surface } from "./folds.mjs";
 import { skyline, flotilla, planet } from "./landmarks.mjs";
+import { makeLens, singularity, reflection, diamond, scatter } from "./singularity.mjs";
 import { gridFromPixels, terrainFor } from "./world.mjs";
 
 // Reading a single small frame keeps video silent and bounds texture work.
@@ -30,7 +31,14 @@ export function readFrame(url, video, done) {
       const h = (sheet.height = Math.round(40 / Math.max(1, clamp(ratio, 0.4, 2.4))));
       const context = sheet.getContext("2d");
       context.drawImage(media, 0, 0, w, h);
-      finish(gridFromPixels(context.getImageData(0, 0, w, h).data, w, h));
+      const grid = gridFromPixels(context.getImageData(0, 0, w, h).data, w, h);
+      const texture = document.createElement("canvas");
+      texture.width = w * 16;
+      texture.height = h * 16;
+      texture.getContext("2d").drawImage(media, 0, 0, texture.width, texture.height);
+      grid.texture = texture;
+      grid.lens = makeLens(texture, document.createElement("canvas"));
+      finish(grid);
     } catch {
       finish(null);
     }
@@ -81,38 +89,6 @@ function glider(ctx, x, y, span, t, bank, scene) {
   ctx.restore();
 }
 
-function picture(ctx, grid, x, y, size, time) {
-  const h = grid.length,
-    w = grid[0].length;
-  const k = size / Math.max(w, h);
-  const phase = time % 14;
-  if (phase > 5) return;
-  const burst = clamp((phase - 2.6) / 2.4, 0, 1) ** 2;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.globalAlpha = (1 - burst) * 0.98;
-  ctx.lineWidth = 0.45;
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const { color, luma } = grid[j][i];
-      if (!color) continue;
-      const z = 1 + burst * (2 + 4 * luma);
-      const u = (i - w * 0.5) * k * z + burst * size * Math.sin(j * i + time) * 0.6;
-      const v = (j - h * 0.5) * k * z + burst * size * Math.cos(i + time) * 0.5;
-      const edge = k * (z + 0.02);
-      const a = [u, v],
-        b = [u + edge, v],
-        c = [u, v + edge],
-        d = [u + edge, v + edge];
-      const diagonal = (i + j) % 2;
-      face(ctx, diagonal ? [a, b, c] : [a, b, d], color, color);
-      face(ctx, diagonal ? [b, c, d] : [a, c, d], grid[j][Math.min(w - 1, i + 1)].color || color, color);
-      face(ctx, diagonal ? [b, c, d] : [a, c, d], "#16063229");
-    }
-  }
-  ctx.restore();
-}
-
 function portal(ctx, x, y, r, angle, scene, alpha) {
   ctx.save();
   ctx.translate(x, y);
@@ -146,6 +122,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
     x = 0,
     y = 0,
     bank = 0,
+    lastHit = -10,
     gateCount = 0;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const drawing = surface(
@@ -171,7 +148,11 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
       ctx.fillRect(0, 0, w, h);
       const radius = size * 0.16;
       glow(ctx, cx, cy, radius * 2.7, scene.light + "84");
-      if (scene.terrain === "orbit") {
+      const pulse = clamp(1 - (t - lastHit) * 1.6, 0, 1);
+      const lens = Boolean(grid?.lens) || scene.terrain === "peaks";
+      if (lens) {
+        singularity(ctx, scene, grid, cx, cy - Math.max(size * 0.146, h * 0.105), size, t, travel, pulse);
+      } else if (scene.terrain === "orbit") {
         planet(ctx, cx, cy - radius * 0.63, 1.17 * radius, t, scene);
       } else {
         const sun = ctx.createLinearGradient(0, cy - radius * 1.6, 0, cy + radius * 0.2);
@@ -252,6 +233,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
             const line = water ? scene.accent + "42" : scene.hot + "38";
             face(ctx, [a, b, c], water && p.tone < 0.8 ? scene.shadow : light, line);
             face(ctx, [b, c, d], water && p.tone > 0.93 ? scene.accent : shadow, line);
+            reflection(ctx, grid?.texture, a, b, c, d, i, j + Math.floor(travel / 2), j, t, scene);
           }
         }
         far = near;
@@ -264,8 +246,10 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
         if (
           Math.abs(x - Math.sin(gateCount * 2.4) * 0.6) < 0.47 &&
           Math.abs(y - Math.sin(gateCount * 3.8) * 0.55) < 0.63
-        )
+        ) {
           onGate();
+          lastHit = t;
+        }
         gateCount = gate;
       }
       for (let i = gateCount + 2; i >= gateCount; i--) {
@@ -282,7 +266,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
             clamp(z / 2, 0, 1) * clamp(1.4 - z / 80, 0.12, 1),
           );
       }
-      if (grid) picture(ctx, grid, cx, cy - size * 0.08, Math.min(size * 0.51, w * 0.75), t);
+      if (!reduced) scatter(ctx, shards, scene, cx, cy, w, h, (t - lastHit) / 0.86, input.boost, t);
       for (const [a, z, r, k] of shards) {
         const depth = (z + travel / 56) % 1;
         const u = a + t * 0.087;
@@ -292,7 +276,10 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
         const span = (0.5 + k ** 4 * size * 0.034) / (0.24 + 1 - depth);
         if (sx < -span || sx > w + span || sy < 0 || sy > h + span) continue;
         ctx.globalAlpha = Math.min(1, depth * 6, (1 - depth) * 8);
-        crystal(ctx, sx, sy, span, u + t * k, colors[Math.floor((a / TAU) * 4.99)]);
+        const color = colors[Math.floor((a / TAU) * 4.99)];
+        if (grid?.texture && k > 0.78)
+          diamond(ctx, grid.texture, sx, sy, span * 1.9, u + t * k, k, color, t);
+        else crystal(ctx, sx, sy, span, u + t * k, color);
       }
       ctx.globalAlpha = 1;
       if (entry > 0) {

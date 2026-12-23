@@ -1099,7 +1099,7 @@ function ProposalCard({
             mediaLayout={mediaLayout}
             title={title}
           />
-          {!isDecisionProposal && (media.world || isOwner) && (
+          {(media.world || (!isDecisionProposal && isOwner)) && (
             <PostWorld key={id} detail={isDetailPage} id={id} text={localText} media={media} author={authorName} owner={isOwner}/>
           )}
         </div>

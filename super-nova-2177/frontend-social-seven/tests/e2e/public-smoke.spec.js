@@ -1338,7 +1338,7 @@ test("assistant settings checks logged-in delegates without generic server AI ca
   await page.locator('[aria-label="SuperNova AI cursor"]').click({ force: true });
 
   await expect(page.getByRole("button", { name: "Check my AI delegates" })).toBeVisible();
-  await expect(page.getByText("Generic server-key replies are disabled here")).toBeVisible();
+  await expect(page.getByText("AI Review and AI Comment use your OpenRouter credits")).toBeVisible();
   await page.getByRole("button", { name: "Check my AI delegates" }).click();
 
   await expect(page.getByText("1 AI delegate ready for approval-required drafts.")).toBeVisible();
@@ -1648,6 +1648,10 @@ test("composer keeps worlds and forks independently opt-in and can preview befor
   await page.getByPlaceholder("Share your idea, update, or question").fill("Flight test");
   const enabled = page.getByLabel("Create a universe", { exact: true });
   await expect(enabled).not.toBeChecked();
+  await expect(page.getByLabel("World prompt")).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 760 });
+  const toolbar = page.locator(".sn-post-tools");
+  expect(await toolbar.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await enabled.check();
   const forks = page.getByLabel("Let others fork this universe");
   await expect(forks).not.toBeChecked();
@@ -1657,6 +1661,10 @@ test("composer keeps worlds and forks independently opt-in and can preview befor
   await expect(page.getByRole("button", { name: "Go deeper" })).toHaveCount(0);
   await page.getByRole("button", { name: "Exit universe" }).click();
   await forks.check();
+  await page.getByRole("button", { name: "Enable decision poll" }).click();
+  await expect(page.getByLabel("World prompt")).toHaveValue("Ice city");
+  await expect(forks).toBeChecked();
+  await page.getByRole("button", { name: "Decision poll enabled" }).click();
   await enabled.uncheck();
   await enabled.check();
   await expect(forks).not.toBeChecked();
@@ -1700,4 +1708,18 @@ test("opted-in posts keep their world on Discover and in Bookmarks", async ({ pa
     await expect(page.getByRole("button", { name: "Enter universe" }).first()).toBeVisible();
     await expect(page.getByLabel("Create a universe", { exact: true })).toHaveCount(0);
   }
+});
+
+test("public prompts are retired and private drafts require a device connection", async ({ request, baseURL }) => {
+  const old = await request.post("/api/ai", { data: { prompt: "No model calls." } });
+  expect(old.status()).toBe(410);
+  expect(await old.json()).toMatchObject({ ai_configured: false, client_keys_allowed: false });
+  const headers = { Origin: new URL(baseURL).origin, "Content-Type": "application/json" };
+  const path = "/api/agent/ai/delegates/persona-draft";
+  expect((await request.post(path, { headers, data: {} })).status()).toBe(401);
+  const member = { ...headers, Authorization: "Bearer mock-session" };
+  const noKey = await request.post(path, { headers: member, data: {} });
+  expect(noKey.status()).toBe(428);
+  expect(noKey.headers()["cache-control"]).toContain("no-store");
+  expect((await request.post(path, { headers: { ...member, Origin: "https://outside.example" }, data: {} })).status()).toBe(403);
 });

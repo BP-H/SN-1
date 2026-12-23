@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { WorldOptions } from "@/content/universe/WorldControls";
+import { WorldOptions, WorldToggle } from "@/content/universe/WorldControls";
 import imageCompression from "browser-image-compression";
 import { FaFileAlt } from "react-icons/fa";
 import {
@@ -694,7 +694,7 @@ function InputFields({
 
     mutation.mutate({
       title: derivedTitle,
-      world: isDecisionMode ? null : world,
+      world,
       text: text.trim() ? text : derivedTitle,
       userName: userData.name,
       author_type: userData.species,
@@ -1205,11 +1205,9 @@ function InputFields({
 
       {renderMediaPreview()}
 
-      {!isDecisionMode && (
-        <WorldOptions value={world} onChange={setWorld} text={text} author={userData?.name}
+      <WorldOptions value={world} onChange={setWorld} text={text} author={userData?.name}
           media={{ images: imagePreviewUrls, video: mediaType === "video" ? selectedFilePreviewUrl : "",
             link: mediaType === "link" ? mediaValue : "" }} />
-      )}
 
       {optimizingCount > 0 && (
         <div className="composer-optimizing-note" role="status">
@@ -1218,7 +1216,7 @@ function InputFields({
         </div>
       )}
 
-      <div className="flex flex-nowrap items-center justify-between gap-1.5 text-[0.78rem]">
+      <div className="sn-post-tools flex flex-nowrap items-center justify-between gap-1.5 text-[0.78rem]">
         <div className="flex min-w-0 shrink-0 items-center gap-1">
           {userAvatar ? (
             <img
@@ -1270,6 +1268,7 @@ function InputFields({
         </div>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 text-[0.82rem] text-white">
+          <WorldToggle value={world} onChange={setWorld} />
           <button
             type="button"
             onClick={() => setProposalMode((mode) => (mode === "decision" ? "post" : "decision"))}
