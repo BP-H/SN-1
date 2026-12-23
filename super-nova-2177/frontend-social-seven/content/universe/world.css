@@ -632,9 +632,6 @@ dialog.sn-player {
   .sn-sky header p {
     font-size: 9px;
   }
-  .sn-tools select {
-    max-width: 90px;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

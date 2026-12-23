@@ -1899,6 +1899,16 @@ test("only a selected creator shows the public reasons for their connections", a
   await expect(connections.getByRole("button", { name: /@Sky/ })).toContainText("1 follow · 5 vote links · 2 replies");
   await expect(connections.getByRole("button", { name: /@Atlas/ })).toContainText("3 comments");
   await expect(connections).not.toContainText(/messages|92/);
+  const header = page.locator(".sn-sky header");
+  const panel = page.locator(".sn-sky .sn-focus");
+  for (const [width, height] of [[320, 680], [568, 320], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const title = await header.boundingBox();
+    const controls = await picker.boundingBox();
+    const details = await panel.boundingBox();
+    expect(title.x + title.width).toBeLessThanOrEqual(controls.x);
+    expect(Math.max(title.y + title.height, controls.y + controls.height)).toBeLessThanOrEqual(details.y);
+  }
   await connections.getByRole("button", { name: /@Sky/ }).click();
   await expect(picker).toHaveValue("Sky");
   await expect(connections.getByRole("button", { name: /@River/ })).toBeVisible();
