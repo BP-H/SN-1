@@ -56,11 +56,20 @@ html[data-theme="light"] .nav-theme .sun,html:not([data-theme="light"]) .nav-the
 .nav-links{display:flex;gap:2rem;align-items:center}
 .nav-links a{color:var(--off);text-decoration:none;font-size:0.85rem;letter-spacing:0.08em;text-transform:uppercase;transition:color 0.2s}
 .nav-links a:hover{color:var(--pink)}
-.nav-actions{display:flex;align-items:center;gap:0.5rem;flex-shrink:0}
-.nav-links .nav-cta,.nav-links .nav-linkedin{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--border-strong);border-radius:6px;color:var(--white);transition:color 0.2s,border-color 0.2s}
+.nav-actions{display:flex;align-items:center;gap:.35rem;flex-shrink:0}
+.nav-links .nav-cta,.nav-links .nav-social{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--border-strong);border-radius:6px;color:var(--white);transition:color 0.2s,border-color 0.2s}
 .nav-links .nav-cta{padding:0.5rem 1.25rem;font-weight:500;white-space:nowrap}
-.nav-links .nav-linkedin{width:44px;background:var(--bg2)}
-.nav-links .nav-cta:hover,.nav-links .nav-linkedin:hover{border-color:var(--pink);color:var(--pink)}
+.nav-links .nav-social{width:44px;border-radius:50%;background:transparent;border-color:transparent}
+.nav-links .nav-social:hover,.nav-links .nav-social:focus-visible{background:var(--bg2)}
+.nav-links .nav-cta{order:1;border-radius:99px;background:var(--white);border-color:var(--white);color:var(--bg)}
+.nav-links .nav-cta:hover{background:var(--pink);color:var(--bg)}
+.nav-theme{order:0;border-color:transparent;background:transparent}
+.nav-theme:hover{background:var(--bg2)}
+.nav-logo span{display:inline}
+.nav-logo .nav-name{display:inline-flex;gap:.24em}
+.collection-link{display:inline-flex;align-items:center;gap:.6rem;margin-top:.75rem;min-height:44px;color:var(--pink);font-weight:500;text-decoration:none}
+.collection-link:hover{text-decoration:underline}
+.nav-links .nav-social:hover{border-color:var(--pink);color:var(--pink)}
 
 section{position:relative;z-index:1;scroll-margin-top:5.25rem}
 
@@ -155,7 +164,7 @@ footer a:hover{color:var(--pink)}
 }
 
 @media(min-width:769px){.hero-actions a{padding-inline:1.4rem}}
-@media(max-width:1060px){
+@media(max-width:1120px){
   .nav-links > a{display:none}
   .nav-links{gap:1rem}
 }
@@ -164,6 +173,7 @@ footer a:hover{color:var(--pink)}
   .nav-links > a{display:none}
   .nav-links .nav-cta{padding-inline:0.85rem}
   .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.55rem}
+  .hero-actions .btn-primary{grid-column:1/-1}
   .hero-actions a{padding:.74rem .35rem;font-size:.9rem}
   .hero{padding:7rem 1.25rem 4rem}
   .trust,.contact{padding:4.5rem 1.25rem}
@@ -174,16 +184,17 @@ footer a:hover{color:var(--pink)}
   .contact-card{padding:1.5rem}
 }
 @media(max-width:500px){
-  .nav-links .nav-linkedin{display:none}
   .nav-logo{gap:.45rem}
-  .nav-links .nav-cta{font-size:.75rem;padding-inline:.6rem}
+  .nav-actions{gap:.12rem}
+  .nav-links .nav-cta{font-size:.72rem;padding-inline:.58rem;letter-spacing:.04em}
+  .nav-logo{font-size:.94rem;letter-spacing:0;gap:.36rem}
   .hero h1{font-size:clamp(2rem,9.6vw,2.4rem);letter-spacing:-.02em}
   .hero-sub{font-size:1rem;line-height:1.6;margin-bottom:1.65rem}
 }
 @media(max-width:370px){
   .nav-logo img{width:1.8rem;height:1.8rem}
   .nav-logo{letter-spacing:0}
-  .nav-actions{gap:.28rem}
+  .nav-actions{gap:0}
   .nav-links .nav-cta{padding-inline:.4rem}
   .contact-email{overflow-wrap:anywhere}
   nav:has(.nav-logo){padding-inline:.65rem;gap:.35rem}
@@ -195,6 +206,13 @@ footer a:hover{color:var(--pink)}
   .contact-card{padding:1.35rem}
   .contact-name{font-size:1.22rem}
 }
+@media(max-width:430px){
+  .nav-logo .nav-year{display:none}
+  nav{padding-inline:.75rem;gap:.3rem}
+}
+@media(max-width:365px){.nav-logo .nav-name{display:none}}
+@media(max-width:319px){nav{padding-inline:.25rem}.nav-links .nav-cta{padding-inline:.4rem}}
+@media(prefers-reduced-motion:reduce){#stars{display:none}}
 </style>
 </head>
 <body>
@@ -202,7 +220,7 @@ footer a:hover{color:var(--pink)}
 <canvas id="stars"></canvas>
 
 <nav>
-  <a class="nav-logo" href="/"><img src="/supernova.png" alt="" width="36" height="36">SuperNova 2177</a>
+  <a class="nav-logo" href="/" aria-label="SuperNova 2177"><img src="/supernova.png" alt="" width="36" height="36"><span class="nav-name">SuperNova<span class="nav-year">2177</span></span></a>
   <div class="nav-links">
     <a href="#layers">Layers</a>
     <a href="#programs">Programs</a>
@@ -210,18 +228,19 @@ footer a:hover{color:var(--pink)}
     <a href="#faq">FAQ</a>
     <a href="#contact">Contact</a>
     <div class="nav-actions">
-      <button class="nav-theme" type="button" aria-label="Switch to light mode">
-        <svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-        <svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
-      </button>
-      <a href="https://www.2177.tech" class="nav-cta">Open App</a>
-      <a href="https://www.linkedin.com/company/supernova2177/" class="nav-linkedin" target="_blank" rel="noopener noreferrer" aria-label="SuperNova 2177 on LinkedIn" title="SuperNova 2177 on LinkedIn">
+      <a class="nav-social nav-github" href="https://github.com/BP-H/SN-1" target="_blank" rel="noopener noreferrer" aria-label="SuperNova on GitHub" title="GitHub"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" aria-hidden="true" height="21" width="21" xmlns="http://www.w3.org/2000/svg"><path d="M256 32C132.3 32 32 134.9 32 261.7c0 101.5 64.2 187.5 153.2 217.9a17.56 17.56 0 0 0 3.8.4c8.3 0 11.5-6.1 11.5-11.4 0-5.5-.2-19.9-.3-39.1a102.4 102.4 0 0 1-22.6 2.7c-43.1 0-52.9-33.5-52.9-33.5-10.2-26.5-24.9-33.6-24.9-33.6-19.5-13.7-.1-14.1 1.4-14.1h.1c22.5 2 34.3 23.8 34.3 23.8 11.2 19.6 26.2 25.1 39.6 25.1a63 63 0 0 0 25.6-6c2-14.8 7.8-24.9 14.2-30.7-49.7-5.8-102-25.5-102-113.5 0-25.1 8.7-45.6 23-61.6-2.3-5.8-10-29.2 2.2-60.8a18.64 18.64 0 0 1 5-.5c8.1 0 26.4 3.1 56.6 24.1a208.21 208.21 0 0 1 112.2 0c30.2-21 48.5-24.1 56.6-24.1a18.64 18.64 0 0 1 5 .5c12.2 31.6 4.5 55 2.2 60.8 14.3 16.1 23 36.6 23 61.6 0 88.2-52.4 107.6-102.3 113.3 8 7.1 15.2 21.1 15.2 42.5 0 30.7-.3 55.5-.3 63 0 5.4 3.1 11.5 11.4 11.5a19.35 19.35 0 0 0 4-.4C415.9 449.2 480 363.1 480 261.7 480 134.9 379.7 32 256 32z"></path></svg></a>
+      <a href="https://www.linkedin.com/company/supernova2177/" class="nav-social nav-linkedin" target="_blank" rel="noopener noreferrer" aria-label="SuperNova 2177 on LinkedIn" title="SuperNova 2177 on LinkedIn">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <rect x="2" y="2" width="20" height="20" rx="2" fill="currentColor"/>
           <path fill="var(--bg2)" d="M6 10h2.6v8H6zm4.4 0h2.5v1.1a3 3 0 0 1 2.6-1.3c2.2 0 3.1 1.4 3.1 3.5V18H16v-4.1c0-1.2-.4-1.9-1.4-1.9s-1.6.7-1.6 1.9V18h-2.6z"/>
           <circle cx="7.3" cy="7.3" r="1.45" fill="var(--bg2)"/>
         </svg>
       </a>
+      <button class="nav-theme" type="button" aria-label="Switch to light mode">
+        <svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+      </button>
+      <a href="https://www.2177.tech" class="nav-cta">Open App</a>
     </div>
   </div>
 </nav>
@@ -234,7 +253,6 @@ footer a:hover{color:var(--pink)}
     <a href="https://www.2177.tech" class="btn-primary">Open the app</a>
     <a href="/settings/ai-delegates" class="btn-secondary">AI Genesis</a>
     <a href="/universe" class="btn-secondary">Worlds</a>
-    <a href="/shop" class="btn-secondary">Shop the collection</a>
     <a href="/donate" class="btn-secondary">Donate</a>
     <a href="#faq" class="btn-secondary">Read the FAQ</a>
   </div>
@@ -335,6 +353,7 @@ footer a:hover{color:var(--pink)}
       <div class="pillar-num">04</div>
       <h3>Art &amp; Culture</h3>
       <p>Arts and culture programs for cultural inclusion, public education, and the exploration of modern ethics.</p>
+      <a class="collection-link" href="/shop">Shop the collection <span aria-hidden="true">→</span></a>
     </div>
     <div class="pillar">
       <div class="pillar-num">05</div>

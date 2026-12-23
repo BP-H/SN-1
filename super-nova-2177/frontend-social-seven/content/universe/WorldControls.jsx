@@ -30,7 +30,7 @@ export function Mark() {
   );
 }
 
-export function WorldLaunch({ auto = false, onExit, label = "Enter universe", ...props }) {
+export function WorldLaunch({ auto = false, onExit, label = "Enter universe", forkIcon = false, ...props }) {
   const [open, show] = useState(auto);
   return (
     <>
@@ -38,6 +38,8 @@ export function WorldLaunch({ auto = false, onExit, label = "Enter universe", ..
         type="button"
         className={props.preview && label === "Preview universe" ? "sn-preview" : "sn-enter"}
         aria-label={label}
+        aria-description={forkIcon ? "Open to forks" : undefined}
+        title={forkIcon ? "Open to forks" : undefined}
         onPointerEnter={() => { import("./WorldPlayer").catch(() => {}); }}
         onFocus={() => { import("./WorldPlayer").catch(() => {}); }}
         onClick={(e) => {
@@ -53,7 +55,7 @@ export function WorldLaunch({ auto = false, onExit, label = "Enter universe", ..
           <>
             <Mark />
             {label}
-            <IoArrowForward />
+            {forkIcon ? <IoGitBranchOutline aria-hidden="true" /> : <IoArrowForward aria-hidden="true" />}
           </>
         )}
       </button>
@@ -124,13 +126,11 @@ export function WorldOptions({ value, onChange, disabled = false, ...post }) {
   );
 }
 
-export function PostWorld({ media, id, owner, detail, ...post }) {
+export function PostWorld({ media, id, owner, detail, world, onPublish, overlay, ...post }) {
   const [value, set] = useState(null);
-  const [added, save] = useState(null);
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
   const cache = useQueryClient();
-  const world = media.world || added;
   const jump =
     detail &&
     typeof window !== "undefined" &&
@@ -138,12 +138,12 @@ export function PostWorld({ media, id, owner, detail, ...post }) {
   if (world)
     return (
       <div className="sn-postworld">
-        {world.allow_forks && (
+        {world.allow_forks && !overlay && (
           <small>
             <IoGitBranchOutline /> Open to forks
           </small>
         )}
-        <WorldLaunch auto={jump} world={world} media={media} id={id} {...post} />
+        <WorldLaunch forkIcon={overlay && world.allow_forks} auto={jump} world={world} media={media} id={id} {...post} />
       </div>
     );
   if (!owner) return null;
@@ -159,7 +159,7 @@ export function PostWorld({ media, id, owner, detail, ...post }) {
       const data = await res.json();
       if (!res.ok)
         throw new Error(typeof data.detail === "string" ? data.detail : "Could not attach this world.");
-      save(data.root);
+      onPublish(data.root);
       cache.invalidateQueries({ queryKey: ["home-feed"] });
       cache.invalidateQueries({ queryKey: ["proposals"] });
     } catch (err) {

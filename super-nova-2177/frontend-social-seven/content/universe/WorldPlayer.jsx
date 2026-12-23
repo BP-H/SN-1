@@ -116,6 +116,7 @@ export default function WorldPlayer({
   id,
   text = "",
   media = {},
+  imageIndex = 0,
   author,
   preview = false,
   onClose,
@@ -134,7 +135,7 @@ export default function WorldPlayer({
   const [steered, markSteered] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const [boost, speed] = useState(false);
-  const [index, show] = useState(0);
+  const [index, show] = useState(imageIndex);
   const { isAuthenticated } = useUser();
   const images = media.images?.length ? media.images : media.image ? [media.image] : [];
   const source = images[index] || media.video || "";
@@ -163,6 +164,7 @@ export default function WorldPlayer({
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     element.showModal();
+    window.dispatchEvent(new CustomEvent("supernova:video-play", { detail: { id: "flight" } }));
     const endPassage = departMap(element);
     const handleBack = () => exit.current();
     let active = true;

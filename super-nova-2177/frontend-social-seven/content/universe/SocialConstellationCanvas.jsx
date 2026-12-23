@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IoAdd, IoRemove, IoClose, IoArrowForward, IoPause, IoPlay } from "react-icons/io5";
+import { IoAdd, IoRemove, IoLocateOutline, IoClose, IoArrowForward, IoPause, IoPlay } from "react-icons/io5";
 import { creatorLink } from "@/utils/profileAddresses.mjs";
 import { useWorlds, postFlight } from "./WorldDirectory";
 import { arrange, atlasRenderer, colors } from "./atlas.mjs";
@@ -16,6 +16,10 @@ export default function SocialConstellation({ graph, small = false, children }) 
   const view = useRef({ zoom: 1, spin: 0, tilt: 0, hover: null, selected: null });
   const [selected, select] = useState("");
   const [paused, pause] = useState(false);
+  // A graph refresh must not undo the visitor's pause or resume choice.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) pause(true);
+  }, []);
   const layout = useMemo(() => arrange(graph?.nodes || [], graph?.edges || []), [graph]);
   const current = layout.positions.find((p) => p.node.id === selected)?.node;
   const { data } = useWorlds(!small && !!current);
@@ -28,7 +32,6 @@ export default function SocialConstellation({ graph, small = false, children }) 
     const drawing = surface(stage, atlasRenderer(layout, model, small), small ? 18 : 32);
     scene.current = drawing;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    pause(reduced);
     let start;
     const hit = (e) => {
       const bounds = stage.getBoundingClientRect();
@@ -100,6 +103,11 @@ export default function SocialConstellation({ graph, small = false, children }) 
     scene.current?.pause(paused);
   }, [paused, layout]);
 
+  function resetView() {
+    Object.assign(view.current, { zoom: 1, spin: 0, tilt: 0, hover: null });
+    select("");
+    scene.current?.redraw();
+  }
   function zoom(delta) {
     view.current.zoom = clamp(view.current.zoom + delta, 0.6, 1.6);
     scene.current.redraw();
@@ -112,9 +120,8 @@ export default function SocialConstellation({ graph, small = false, children }) 
           aria-label="Account map. Drag to rotate, select a crystal to see its connections."
         />
       </div>
-      {!small && (
-        <div className="sn-tools">
-          <select
+      <div className="sn-tools">
+          {!small && <select
             aria-label="Find an account on the map"
             value={current ? selected : ""}
             onChange={(e) => select(e.target.value)}
@@ -125,18 +132,20 @@ export default function SocialConstellation({ graph, small = false, children }) 
                 {node.username}
               </option>
             ))}
-          </select>
+          </select>}
           <button aria-label="Zoom in" onClick={() => zoom(0.15)}>
             <IoAdd />
           </button>
           <button aria-label="Zoom out" onClick={() => zoom(-0.15)}>
             <IoRemove />
           </button>
-          <button aria-label={paused ? "Animate map" : "Pause map"} onClick={() => pause(!paused)}>
-            {paused ? <IoPlay /> : <IoPause />}
+          <button aria-label="Reset constellation view" title="Reset view" onClick={resetView}>
+            <IoLocateOutline />
           </button>
-        </div>
-      )}
+          {!small && <button aria-label={paused ? "Animate map" : "Pause map"} onClick={() => pause(!paused)}>
+            {paused ? <IoPlay /> : <IoPause />}
+          </button>}
+      </div>
       {current ? (
         <aside className="sn-focus" style={{ "--node": colors[current.species] }}>
           <button aria-label="Close account details" onClick={() => select("")}>

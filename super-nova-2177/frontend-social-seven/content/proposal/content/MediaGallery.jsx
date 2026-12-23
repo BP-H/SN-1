@@ -41,7 +41,7 @@ function getSwipePoint(event) {
   return { x: event.clientX, y: event.clientY };
 }
 
-export default function MediaGallery({ images = [], layout = "carousel", title = "", getUrl, dimensions = null }) {
+export default function MediaGallery({ images = [], layout = "carousel", title = "", getUrl, dimensions = null, renderEntry }) {
   const railRef = useRef(null);
   const carouselSwipeRef = useRef({ active: false, x: 0, y: 0, moved: false });
   const lightboxSwipeRef = useRef({ active: false, x: 0, y: 0, moved: false });
@@ -196,7 +196,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxIndex, urls.length]);
 
-  if (urls.length === 0) return null;
+  if (urls.length === 0) return renderEntry?.(0) ?? null;
 
   const lightbox = showLightbox
     ? createPortal(
@@ -223,7 +223,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                 event.stopPropagation();
                 setLightboxIndex(null);
               }}
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[var(--text-black)] shadow-[0_10px_26px_rgba(15,23,42,0.18)] backdrop-blur"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-strong)] text-[var(--text-black)] shadow-[0_10px_26px_rgba(15,23,42,0.18)] backdrop-blur"
             >
               <IoClose />
             </button>
@@ -239,7 +239,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                     event.stopPropagation();
                     goTo(lightboxIndex - 1);
                   }}
-                  className="absolute left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/82 text-[var(--text-black)] shadow-[0_10px_28px_rgba(15,23,42,0.2)] backdrop-blur"
+                  className="absolute left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-strong)] text-[var(--text-black)] shadow-[0_10px_28px_rgba(15,23,42,0.2)] backdrop-blur"
                 >
                   <IoChevronBack />
                 </button>
@@ -252,7 +252,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                     event.stopPropagation();
                     goTo(lightboxIndex + 1);
                   }}
-                  className="absolute right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/82 text-[var(--text-black)] shadow-[0_10px_28px_rgba(15,23,42,0.2)] backdrop-blur"
+                  className="absolute right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-strong)] text-[var(--text-black)] shadow-[0_10px_28px_rgba(15,23,42,0.2)] backdrop-blur"
                 >
                   <IoChevronForward />
                 </button>
@@ -268,7 +268,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
             />
 
             {urls.length > 1 && (
-              <span className="absolute bottom-3 rounded-full bg-white/82 px-3 py-1 text-[0.75rem] font-semibold text-[var(--text-black)] shadow-[0_8px_22px_rgba(15,23,42,0.16)] backdrop-blur">
+              <span className="absolute bottom-3 rounded-full bg-[var(--surface-strong)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--text-black)] shadow-[0_8px_22px_rgba(15,23,42,0.16)] backdrop-blur">
                 {lightboxIndex + 1}/{urls.length}
               </span>
             )}
@@ -285,7 +285,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
     if (urls.length >= 4) {
       return (
         <>
-          <div className="mobile-media-bleed overflow-hidden rounded-[1rem] bg-[var(--gray)]">
+          <div className="mobile-media-bleed sn-photo-grid relative overflow-hidden rounded-[1rem] bg-[var(--gray)]">
             <div className="grid min-h-0 grid-cols-[minmax(0,1.58fr)_minmax(0,0.9fr)] gap-1" style={gridFrameStyle}>
               <button
                 type="button"
@@ -326,6 +326,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                 })}
               </div>
             </div>
+            {renderEntry?.(0)}
           </div>
           {lightbox}
         </>
@@ -335,7 +336,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
     if (urls.length === 3) {
       return (
         <>
-          <div className="mobile-media-bleed overflow-hidden rounded-[1rem] bg-[var(--gray)]">
+          <div className="mobile-media-bleed sn-photo-grid relative overflow-hidden rounded-[1rem] bg-[var(--gray)]">
             <div className="grid min-h-0 grid-cols-[minmax(0,1.58fr)_minmax(0,0.9fr)] gap-1" style={gridFrameStyle}>
               <button
                 type="button"
@@ -370,6 +371,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                 })}
               </div>
             </div>
+            {renderEntry?.(0)}
           </div>
           {lightbox}
         </>
@@ -378,7 +380,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
 
     return (
       <>
-        <div className="mobile-media-bleed overflow-hidden rounded-[1rem] bg-[var(--gray)]">
+        <div className="mobile-media-bleed sn-photo-grid relative overflow-hidden rounded-[1rem] bg-[var(--gray)]">
           <div className="grid min-h-0 grid-cols-2 gap-1" style={gridFrameStyle}>
             {visible.map((url, index) => (
               <button
@@ -396,6 +398,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
               </button>
             ))}
           </div>
+          {renderEntry?.(0)}
         </div>
         {lightbox}
       </>
@@ -411,7 +414,9 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
             onScroll={updateIndexFromScroll}
             onPointerDown={(event) => {
               startSwipe(carouselSwipeRef, event);
-              event.currentTarget.setPointerCapture?.(event.pointerId);
+              // Keep taps on the image button. Capturing on the rail swallows
+              // the subsequent click and prevents the lightbox from opening.
+              event.target.closest("button")?.setPointerCapture?.(event.pointerId);
             }}
             onPointerMove={(event) => trackSwipe(carouselSwipeRef, event)}
             onPointerUp={finishCarouselSwipe}
@@ -456,7 +461,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                   event.stopPropagation();
                   scrollToIndex(activeIndex - 1);
                 }}
-                className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/38 text-white backdrop-blur"
+                className="absolute left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--text-black)] backdrop-blur"
               >
                 <IoChevronBack />
               </button>
@@ -468,7 +473,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                   event.stopPropagation();
                   scrollToIndex(activeIndex + 1);
                 }}
-                className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/38 text-white backdrop-blur"
+                className="absolute right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--text-black)] backdrop-blur"
               >
                 <IoChevronForward />
               </button>
@@ -477,6 +482,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
               </span>
             </>
           )}
+          {renderEntry?.(activeIndex)}
         </div>
         {urls.length > 1 && (
           <div className="flex items-center justify-center px-3 pt-2">
@@ -485,7 +491,7 @@ export default function MediaGallery({ images = [], layout = "carousel", title =
                 <span
                   key={`${url}-dot-${index}`}
                   className={`h-1.5 rounded-full transition-all ${
-                    index === activeIndex ? "w-4 bg-[var(--pink)]" : "w-1.5 bg-white/25"
+                    index === activeIndex ? "w-4 bg-[var(--pink)]" : "w-1.5 bg-[var(--transparent-gray)]"
                   }`}
                 />
               ))}

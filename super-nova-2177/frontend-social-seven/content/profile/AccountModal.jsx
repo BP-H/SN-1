@@ -93,7 +93,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
         <div className="profile-auth-card max-w-sm rounded-2xl p-6">
           <p className="font-bold">This is a public profile.</p>
           <p className="my-3 text-sm">Sign in or create your account on SuperNova to interact.</p>
-          <a className="font-bold text-[var(--pink)]" href={mainOrigin + destination + "?account=" + mode}>
+          <a className="font-bold text-[var(--sn-action)]" href={mainOrigin + destination + "?account=" + mode}>
             Continue on SuperNova ↗
           </a>
           <button className="ml-4 text-sm" type="button" onClick={onClose}>Cancel</button>
@@ -301,7 +301,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
               setMode("reset");
               setPassword("");
             }}
-            className="mt-2 text-[0.72rem] font-bold text-[var(--pink)]"
+            className="mt-2 text-[0.72rem] font-bold text-[var(--sn-action)]"
             disabled={Boolean(busy)}
           >
             Forgot password?
@@ -346,7 +346,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
         <button
           type="submit"
           disabled={Boolean(busy)}
-          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--pink)] text-[0.82rem] font-black text-white shadow-[var(--shadow-pink)] disabled:opacity-55"
+          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--sn-solid)] text-[0.82rem] font-black text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)] disabled:opacity-55"
         >
           {mode === "create" || mode === "reset" ? <IoMailOutline /> : <IoShieldCheckmarkOutline />}
           {busy === mode
@@ -366,7 +366,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
               setNotice("");
               setMode(mode === "reset" ? "login" : alternateMode);
             }}
-            className="font-black text-[var(--pink)]"
+            className="font-black text-[var(--sn-action)]"
             disabled={Boolean(busy)}
           >
             {mode === "reset" ? t("account.signIn") : switchLabel}
@@ -493,7 +493,7 @@ export function ProfileSetupModal({ open }) {
         <button
           type="submit"
           disabled={busy}
-          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--pink)] text-[0.82rem] font-black text-white shadow-[var(--shadow-pink)] disabled:opacity-55"
+          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--sn-solid)] text-[0.82rem] font-black text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)] disabled:opacity-55"
         >
           <IoShieldCheckmarkOutline />
           {busy ? t("account.saving") : t("account.continue")}

@@ -125,7 +125,7 @@
 .edition-social .edition-actions { gap: .62rem 1rem; margin-top: 1rem; }
 .edition-social :is(.edition-primary,.edition-outline,.edition-text-link) { font-size: .86rem; min-height: 2.64rem; }
 .edition-social .edition-primary, .edition-social .edition-outline { border-radius: var(--radius-sm); padding: .65rem 1rem; }
-.edition-social .edition-primary, .edition-social .edition-primary:hover { background: var(--sn-solid); border-color: transparent; color: white; }
+.edition-social .edition-primary, .edition-social .edition-primary:hover { background: var(--sn-solid); border-color: transparent; color: var(--sn-on-solid); }
 .edition-social .edition-primary:not(:disabled):hover { filter: brightness(1.13); }
 .edition-social .edition-outline { border-color: var(--line); }
 .edition-social .edition-outline:not(:disabled):hover { background: var(--gray); }

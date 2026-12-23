@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  IoBagHandleOutline,
   IoChatbubbleEllipsesOutline,
   IoCheckboxOutline,
   IoCheckmark,
@@ -969,9 +970,10 @@ export default function UserPostsPage() {
       {notify.length > 0 && <Notification messages={notify} />}
 
       <section className="mobile-feed-panel social-panel rounded-[1rem] px-4 py-4">
-        <div className="flex items-start justify-between gap-3">
+        <div className={`sn-profile-head flex items-start justify-between gap-3${profile.shop_path ? " has-shop" : ""}`}>
           <button
             type="button"
+            aria-label={profileTargetUrl ? "Open profile domain" : "Profile photo"}
             onClick={handleOpenProfileDomain}
             disabled={!profileTargetUrl}
             className={`shrink-0 rounded-full ${profileTargetUrl ? "cursor-pointer" : "cursor-default"}`}
@@ -984,29 +986,35 @@ export default function UserPostsPage() {
             <p className="mt-1 text-[0.72rem] uppercase tracking-[0.16em] text-[var(--text-gray-light)]">
               {profileSpecies} node
             </p>
-            {profile.shop_path && <Link className="mr-3 inline-block font-semibold text-[var(--pink)]" href={profile.shop_path}>Shop</Link>}
             {publicDomain && (
               <a
                 href={normalizeLinkHref(publicDomain)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/[0.055] px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--text-gray-light)] hover:text-[var(--pink)]"
+                className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/[0.055] px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--text-gray-light)] hover:text-[var(--sn-action)]"
               >
                 <IoGlobeOutline className="shrink-0" />
                 <span className="truncate">{publicDomain.replace(/^https?:\/\//i, "")}</span>
               </a>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="sn-profile-actions">
+            {profile.shop_path && (
+              <Link className="sn-creator-shop" href={profile.shop_path} prefetch={false}
+                aria-label={`Shop · ${profile.username || username}`}>
+                <IoBagHandleOutline aria-hidden="true" /><span>Shop</span>
+              </Link>
+            )}
             {isOwnProfile ? (
               <button
                 type="button"
                 onClick={() => setEditOpen((value) => !value)}
                 className={`flex h-10 w-10 items-center justify-center rounded-full ${
                   editOpen
-                    ? "bg-[var(--pink)] text-white shadow-[var(--shadow-pink)]"
-                    : "bg-white/[0.06] text-[var(--text-gray-light)] hover:text-[var(--pink)]"
+                    ? "bg-[var(--sn-solid)] text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]"
+                    : "bg-white/[0.06] text-[var(--text-gray-light)] hover:text-[var(--sn-action)]"
                 }`}
+                aria-expanded={editOpen}
                 aria-label="Edit profile details"
               >
                 <IoCreateOutline />
@@ -1016,7 +1024,7 @@ export default function UserPostsPage() {
                 <button
                   type="button"
                   onClick={handleMessage}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--pink)] text-white shadow-[var(--shadow-pink)]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--sn-solid)] text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]"
                   aria-label={`Message ${username}`}
                 >
                   <IoChatbubbleEllipsesOutline />
@@ -1027,8 +1035,8 @@ export default function UserPostsPage() {
                   disabled={followBusy}
                   className={`flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-50 ${
                     following
-                      ? "bg-white/[0.1] text-[var(--pink)]"
-                      : "bg-white/[0.06] text-[var(--text-gray-light)] hover:text-[var(--pink)]"
+                      ? "bg-white/[0.1] text-[var(--sn-action)]"
+                      : "bg-white/[0.06] text-[var(--text-gray-light)] hover:text-[var(--sn-action)]"
                   }`}
                   aria-label={following ? `Unfollow ${username}` : `Follow ${username}`}
                 >
@@ -1049,7 +1057,7 @@ export default function UserPostsPage() {
           <ProfileAddresses key={username} username={username} number={profile.account_number}
             initiallyOpen={searchParams.get("connect") === "domain"} />
         ) : profile.account_number ? (
-          <a className="mt-2 inline-block break-all text-xs font-semibold text-[var(--pink)]"
+          <a className="mt-2 inline-block break-all text-xs font-semibold text-[var(--sn-action)]"
             href={mainOrigin + sharePath(profile.username || username, profile.account_number)}>
             @{profile.username || username} · #{profile.account_number} on SuperNova ↗
           </a>
@@ -1076,7 +1084,7 @@ export default function UserPostsPage() {
               placeholder="About you, your AI, or your ORG. Links become clickable."
             />
             <div className="flex items-center gap-2 rounded-[0.9rem] border border-[var(--horizontal-line)] bg-black/10 px-3 py-2">
-              <IoLinkOutline className="shrink-0 text-[var(--pink)]" />
+              <IoLinkOutline className="shrink-0 text-[var(--sn-action)]" />
               <input
                 value={domainDraft}
                 onChange={(event) => setDomainDraft(event.target.value)}
@@ -1098,7 +1106,7 @@ export default function UserPostsPage() {
               aria-checked={domainAsProfileDraft}
             >
               <span className="flex min-w-0 items-center gap-2">
-                <IoGlobeOutline className="shrink-0 text-[var(--pink)]" />
+                <IoGlobeOutline className="shrink-0 text-[var(--sn-action)]" />
                 <span className="min-w-0">Profile photo opens domain</span>
               </span>
               <input
@@ -1138,7 +1146,7 @@ export default function UserPostsPage() {
                 type="button"
                 onClick={handleSaveProfileDetails}
                 disabled={profileSaveBusy}
-                className={`flex h-10 w-10 items-center justify-center rounded-full bg-[var(--pink)] text-white shadow-[var(--shadow-pink)] disabled:opacity-55 ${
+                className={`flex h-10 w-10 items-center justify-center rounded-full bg-[var(--sn-solid)] text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)] disabled:opacity-55 ${
                   profileSaveBusy ? "animate-pulse" : ""
                 }`}
                 aria-label={profileSaveBusy ? "Saving profile details" : "Save profile details"}
@@ -1173,7 +1181,7 @@ export default function UserPostsPage() {
                 Public signals from proposals, reviews, votes, and collabs.
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-[var(--pink)] px-2.5 py-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-white">
+            <span className="shrink-0 rounded-full bg-[var(--sn-solid)] px-2.5 py-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-[var(--sn-on-solid)]">
               Public
             </span>
           </div>
@@ -1203,7 +1211,7 @@ export default function UserPostsPage() {
             <button
               type="button"
               onClick={() => postsQuery.refetch()}
-              className="mt-4 rounded-full bg-[var(--pink)] px-4 py-2 text-[0.78rem] font-bold text-white shadow-[var(--shadow-pink)]"
+              className="mt-4 rounded-full bg-[var(--sn-solid)] px-4 py-2 text-[0.78rem] font-bold text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]"
             >
               Retry
             </button>
