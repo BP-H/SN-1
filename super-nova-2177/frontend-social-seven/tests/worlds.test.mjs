@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { sceneFor, terrainFor, gridFromPixels, lineage } from "../content/universe/world.mjs";
 import { pilot, gatePosition } from "../content/universe/pilot.mjs";
-import { arrange } from "../content/universe/atlas.mjs";
+import { arrange, publicActivity } from "../content/universe/atlas.mjs";
 import { creatorLink } from "../utils/profileAddresses.mjs";
 
 test("worlds have repeatable terrain and carry constraints through layers", () => {
@@ -122,4 +122,11 @@ test("a gate scores the projected triangle at the bird, including its rotation",
     assert.deepEqual(gate, { dx: 0, dy: 0, aligned: true });
   }
   assert.equal(sceneFor("galaxy", []).terrain, "orbit");
+});
+
+test("connection summaries accept only counted public activity", () => {
+  assert.equal(publicActivity({ replies: 2, votes: 3, comments: 1, follows: 1, messages: 42 }),
+    "1 follow · 3 vote links · 2 replies · 1 comment");
+  assert.equal(publicActivity({ messages: 3, strength: 45, replies: -3, comments: 0, votes: "x" }), "");
+  assert.equal(publicActivity(null), "");
 });

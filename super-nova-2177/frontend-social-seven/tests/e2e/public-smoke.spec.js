@@ -1880,3 +1880,29 @@ test("a creator profile only offers Shop for an enabled store", async ({page}) =
   await expect(page.getByRole("heading", {name:"Orchid"})).toBeVisible();
   await expect(page.locator(".sn-creator-shop")).toHaveCount(0);
 });
+
+test("only a selected creator shows the public reasons for their connections", async ({ page }) => {
+  await mockPublicBackend(page);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.route("**/social-graph?**", route => route.fulfill({ json: {
+    nodes: ["River", "Atlas", "Sky"].map(username => ({ id: username, username, species: "human" })),
+    edges: [
+      { id: "x", source: "River", target: "Sky", reasons: { replies: 2, follows: 1, votes: 5, messages: 92 } },
+      { id: "y", source: "Atlas", target: "River", reasons: { comments: 3 } },
+    ],
+  } }));
+  await page.goto("/universe");
+  const picker = page.getByRole("combobox", { name: "Find an account on the map" });
+  const connections = page.locator(".sn-neighbors");
+  await expect(connections).toHaveCount(0);
+  await picker.selectOption("River");
+  await expect(connections.getByRole("button", { name: /@Sky/ })).toContainText("1 follow · 5 vote links · 2 replies");
+  await expect(connections.getByRole("button", { name: /@Atlas/ })).toContainText("3 comments");
+  await expect(connections).not.toContainText(/messages|92/);
+  await connections.getByRole("button", { name: /@Sky/ }).click();
+  await expect(picker).toHaveValue("Sky");
+  await expect(connections.getByRole("button", { name: /@River/ })).toBeVisible();
+  await page.getByRole("button", { name: "Close account details" }).click();
+  await expect(connections).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Enter universe" })).toBeVisible();
+});

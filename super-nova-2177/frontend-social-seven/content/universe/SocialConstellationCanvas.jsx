@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { IoAdd, IoRemove, IoLocateOutline, IoClose, IoArrowForward, IoPause, IoPlay } from "react-icons/io5";
 import { creatorLink } from "@/utils/profileAddresses.mjs";
 import { useWorlds, postFlight } from "./WorldDirectory";
-import { arrange, atlasRenderer, colors } from "./atlas.mjs";
+import { arrange, atlasRenderer, colors, publicActivity } from "./atlas.mjs";
 import { clamp, surface } from "./folds.mjs";
 import "./atlas.css";
 
@@ -95,7 +95,13 @@ export default function SocialConstellation({ graph, small = false, children }) 
           null;
     };
   }, [layout, small]);
+  const focusCard = useRef(null);
   useEffect(() => {
+    if (focusCard.current) {
+      focusCard.current.scrollTop = 0;
+      const neighbors = focusCard.current.querySelector(".sn-neighbors");
+      if (neighbors) neighbors.scrollLeft = 0;
+    }
     view.current.selected = selected;
     scene.current?.redraw();
   }, [selected]);
@@ -147,7 +153,7 @@ export default function SocialConstellation({ graph, small = false, children }) 
           </button>}
       </div>
       {current ? (
-        <aside className="sn-focus" style={{ "--node": colors[current.species] }}>
+        <aside ref={focusCard} className="sn-focus" style={{ "--node": colors[current.species] }}>
           <button aria-label="Close account details" onClick={() => select("")}>
             <IoClose />
           </button>
@@ -169,13 +175,18 @@ export default function SocialConstellation({ graph, small = false, children }) 
               Enter universe <IoArrowForward />
             </a>
           )}
-          {!small && related.length > 0 && (
-            <div className="sn-neighbors">
-              {related.slice(0, 6).map(({ a, b, edge }) => {
+          {related.length > 0 && (
+            <div className="sn-neighbors" role="group" aria-label={`Public connections for @${current.username}`}>
+              {related.map(({ a, b, edge }) => {
                 const other = a.node.id === selected ? b.node : a.node;
+                const summary = publicActivity(edge.reasons);
                 return (
-                  <button key={edge.id} onClick={() => select(other.id)}>
-                    @{other.username}
+                  <button key={other.id} type="button" onClick={(event) => {
+                    if (event.detail === 0) focusCard.current?.querySelector("a")?.focus({ preventScroll: true });
+                    select(other.id);
+                  }}>
+                    <b dir="auto">@{other.username}</b>
+                    {summary && <small>{summary}</small>}
                   </button>
                 );
               })}
