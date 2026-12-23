@@ -12,5 +12,5 @@ export default async function ShopPage({ params }) {
   const { data, missing } = await catalog("shops/" + owner);
   if (missing) notFound();
   if (!data) return <Unavailable title="The shop is temporarily unavailable"/>;
-  return <Frame shop={data}>{data.official && <OfficialIntro opened/>}<Collection shop={data}/></Frame>;
+  return <Frame shop={data} collection>{data.official && <OfficialIntro opened/>}<Collection shop={data}/></Frame>;
 }

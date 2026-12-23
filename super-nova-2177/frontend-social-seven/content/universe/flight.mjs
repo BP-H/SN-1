@@ -1,6 +1,8 @@
 import { TAU, clamp, crystal, face, glow, randomSeries, spark, surface } from "./folds.mjs";
 import { skyline, flotilla, planet } from "./landmarks.mjs";
 import { makeLens, singularity, reflection, diamond, scatter } from "./singularity.mjs";
+import { gatePosition } from "./pilot.mjs";
+import { starfield, starStream, wingTrails } from "./stardust.mjs";
 import { gridFromPixels, terrainFor } from "./world.mjs";
 
 // Reading a single small frame keeps video silent and bounds texture work.
@@ -118,7 +120,10 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
   const dust = Array.from({ length: 300 }, () => [rand(), rand(), rand(), rand()]);
   const shards = Array.from({ length: 122 }, () => [rand() * TAU, rand(), rand(), rand()]);
   const colors = [scene.hot, scene.accent, scene.light, scene.sun, "#ffffff"];
-  let travel = 0,
+  const galaxy = starfield(scene);
+  const trails = wingTrails();
+  let throttle = 0,
+    travel = 0,
     x = 0,
     y = 0,
     bank = 0,
@@ -129,12 +134,16 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
     canvas,
     (ctx, w, h, t, dt) => {
       const entry = reduced || skipIntro ? 0 : clamp(1 - t / 1.28, 0, 1) ** 2;
-      const rate = dt * scene.speed * (input.boost ? 2.8 : 1);
-      travel += rate * 6.4 * (1 + entry * 5);
-      x += (input.x - x) * Math.min(1, dt * 5);
-      y += (input.y - y) * Math.min(1, dt * 5);
-      bank += ((input.x - x) * 0.75 - bank) * Math.min(1, dt * 4);
-      const focal = Math.min(w * 0.94, h * 0.94);
+      input.advance(dt);
+      throttle += ((input.boost ? 1 : 0) - throttle) * (1 - Math.exp(-5 * dt));
+      const rate = dt * scene.speed * (1 + 1.8 * throttle);
+      travel += rate * 6.4 * (1 + entry * 4);
+      const follow = 1 - Math.exp(-13 * dt);
+      x += (input.x - x) * follow;
+      y += (input.y - y) * follow;
+      const roll = clamp((input.x - x) * 1.35 + x * .12, -.51, .51);
+      bank += (roll - bank) * (1 - Math.exp(-9 * dt));
+      const focal = Math.min(w, h) * (.94 - throttle * .1);
       const cx = w * 0.5 - x * w * 0.085,
         cy = h * 0.45 - y * h * 0.075;
       const size = Math.min(w, h);
@@ -147,13 +156,23 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
       const radius = size * 0.16;
+      const planetY = cy - Math.max(size * .146, h * .105);
+      const orbit = scene.terrain === "orbit";
+      if (orbit) {
+        ctx.fillStyle = scene.sky;
+        ctx.fillRect(0, 0, w, h);
+        glow(ctx, cx, cy, h * .68, scene.mid + "be");
+      }
       glow(ctx, cx, cy, radius * 2.7, scene.light + "84");
       const pulse = clamp(1 - (t - lastHit) * 1.6, 0, 1);
       const lens = Boolean(grid?.lens) || scene.terrain === "peaks";
+      if (lens || orbit) {
+        galaxy(ctx, cx, planetY, Math.min(w, h * 1.22), t, bank, throttle + pulse);
+      }
       if (lens) {
-        singularity(ctx, scene, grid, cx, cy - Math.max(size * 0.146, h * 0.105), size, t, travel, pulse);
-      } else if (scene.terrain === "orbit") {
-        planet(ctx, cx, cy - radius * 0.63, 1.17 * radius, t, scene);
+        singularity(ctx, scene, grid, cx, planetY, size, t, travel, pulse);
+      } else if (orbit) {
+        planet(ctx, cx, planetY, 1.1 * radius, t, scene);
       } else {
         const sun = ctx.createLinearGradient(0, cy - radius * 1.6, 0, cy + radius * 0.2);
         sun.addColorStop(0, "#fffdea");
@@ -191,7 +210,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
       }
       for (const [u, v, q, k] of dust) {
         const sx = u * w - x * q * 40,
-          sy = v * h * 0.56 - y * q * 26;
+          sy = v * h * (orbit ? 1 : .56) - y * q * 26;
         ctx.globalAlpha = 0.57 + 0.4 * Math.sin(k * 20 + t * 2.1);
         if (q > 0.94) spark(ctx, sx, sy, k * 5 + 2, "#fffbe6");
         else {
@@ -202,7 +221,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
       ctx.globalAlpha = 1;
       // Moving, projected height field. Draw each strip back to front.
       let far;
-      for (let j = 32; j >= 0; j--) {
+      for (let j = orbit ? -1 : 32; j >= 0; j--) {
         const z = 1.62 + j * 2 - (travel % 2);
         if (z <= 0.65) break;
         const row = terrain[(j + Math.floor(travel / 2)) % terrain.length];
@@ -241,30 +260,43 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
       ctx.globalAlpha = 1;
       if (scene.terrain === "spires") skyline(ctx, cx, cy, focal, travel, x, y, scene);
       if (scene.terrain === "sea") flotilla(ctx, cx, cy, focal, travel, x, y, scene);
+      if (!reduced) starStream(ctx, scene, dust, cx, cy, w, h, travel, t, Math.max(throttle, pulse));
+      const bx = w * .5 + x * Math.min(w * .21, h * .42);
+      const by = h * .66 + y * Math.min(h * .115, w * .24) + Math.sin(t * 2) * size * .007;
       const gate = Math.floor((travel + 17) / 40);
+      const angleFor = i => Math.sin(t * .65 + i) * .16;
       if (gate > gateCount) {
-        if (
-          Math.abs(x - Math.sin(gateCount * 2.4) * 0.6) < 0.47 &&
-          Math.abs(y - Math.sin(gateCount * 3.8) * 0.55) < 0.63
-        ) {
+        if (gatePosition(gateCount, x, y, angleFor(gateCount)).aligned) {
           onGate();
           lastHit = t;
         }
         gateCount = gate;
       }
-      for (let i = gateCount + 2; i >= gateCount; i--) {
+      for (let i = gateCount + 2; i >= Math.max(0, gateCount - 1); i--) {
         const z = 23 + i * 40 - travel;
-        const r = (focal * 4.1) / Math.max(0.2, z);
-        if (z > 0.6)
-          portal(
-            ctx,
-            cx + (Math.sin(i * 2.4) * 0.6 - x) * r * 0.9,
-            cy + (Math.sin(i * 3.8) * 0.55 - y) * r * 0.73,
-            r,
-            Math.sin(t * 0.65 + i) * 0.22,
-            scene,
-            clamp(z / 2, 0, 1) * clamp(1.4 - z / 80, 0.12, 1),
-          );
+        if (z < -6 || z > 86) continue;
+        const angle = angleFor(i);
+        const { dx, dy, aligned } = gatePosition(i, x, y, angle);
+        const projection = 10 / (10 + z);
+        const r = size * .27 * projection;
+        const gx = cx + (bx - cx) * projection + dx * r;
+        const gy = cy + (by - cy) * projection + dy * r;
+        const opacity = clamp(1 + z / 6, 0, 1) * clamp(1.5 - z / 56, 0, 1);
+        // A single point gives the pilot a visible aim even when a gate is far away.
+        if (i === gateCount && z > 2) {
+          ctx.save();
+          ctx.globalAlpha = clamp((z - 2) * .3, 0, .9);
+          const color = aligned ? "#caff53" : "#ffffff";
+          glow(ctx, gx, gy, 15, "#020118e6");
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 5 + Math.sin(4 * t), 0, TAU);
+          ctx.stroke();
+          spark(ctx, gx, gy, 3, color);
+          ctx.restore();
+        }
+        portal(ctx, gx, gy, r, angle, scene, opacity);
       }
       if (!reduced) scatter(ctx, shards, scene, cx, cy, w, h, (t - lastHit) / 0.86, input.boost, t);
       for (const [a, z, r, k] of shards) {
@@ -300,9 +332,9 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
             entry,
           );
       }
-      const bx = w * (0.5 + x * 0.19),
-        by = h * (0.695 + y * 0.12) + Math.sin(t * 2) * 6;
       const span = Math.min(w * 0.4, h * 0.31) * (1 - entry * 0.65);
+      glow(ctx, bx, by, span * .57, "#1209239c");
+      if (!reduced && entry < .1) trails(ctx, bx, by, bank, t, span, Math.sin(t * 3.2), throttle, scene);
       glow(ctx, bx, by, span * 0.54, scene.accent + "39");
       for (const side of [-1, 1]) {
         for (let k = 0; k < 16; k++) {

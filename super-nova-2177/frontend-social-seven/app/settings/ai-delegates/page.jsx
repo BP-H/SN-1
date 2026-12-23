@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { IoSparklesOutline } from "react-icons/io5";
 import Link from "next/link";
 import AgentConnection from "./AgentConnection";
 import Loading from "@/app/loading";
@@ -133,9 +134,21 @@ function autonomyRows(preferences) {
 
 export default function AiDelegatesSettingsPage() {
   const { userData, isAuthenticated, authLoading } = useUser();
+  if (authLoading) return <Loading />;
+  return <Genesis key={isAuthenticated ? "user:" + userData?.name : "visitor"} />;
+}
+
+function Genesis() {
+  const { userData, isAuthenticated } = useUser();
+  const [connected, setConnected] = useState(null);
+  const [choice, setChoice] = useState(null);
+  const [target, setTarget] = useState("");
+  const feedback = useRef(null);
+  const review = useRef(null);
   const [delegates, setDelegates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [disabling, setDisabling] = useState(null);
   const [draftBusy, setDraftBusy] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [modelDrafts, setModelDrafts] = useState({});
@@ -145,6 +158,20 @@ export default function AiDelegatesSettingsPage() {
   const [createdDelegate, setCreatedDelegate] = useState(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const view = choice || (delegates.length ? "mine" : "create");
+  const managing = view === "mine";
+  const selected = delegates.find(d => target && (String(d.id) === target || d.username === target));
+  const ordered = selected ? [selected, ...delegates.filter(d => d !== selected)] : delegates;
+  useEffect(() => {
+    setTarget(new URLSearchParams(location.search).get("delegate") || "");
+  }, []);
+  useEffect(() => {
+    if (error || notice) feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [error, notice]);
+  useEffect(() => {
+    if (personaDraft) review.current?.scrollIntoView({ block: "start" });
+  }, [personaDraft]);
 
   const custodianName = userData?.username || userData?.name || "your-account";
   const previewHandle = useMemo(() => handlePreview(custodianName, form.ai_name), [custodianName, form.ai_name]);
@@ -158,13 +185,8 @@ export default function AiDelegatesSettingsPage() {
     [normalizedTraitQuery]
   );
   const availableTraits = filteredTraits.filter((trait) => !selectedTraitSet.has(trait));
-  const currentGenesisStep = personaDraft
-    ? "Approve"
-    : traits.length > 0
-    ? "Persona"
-    : form.ai_name.trim()
-    ? "Traits"
-    : "Name";
+  const currentGenesisStep = !form.ai_name.trim() ? "Name" :
+    !traits.length ? "Traits" : personaDraft ? "Approve" : "Persona";
 
   const loadDelegates = async () => {
     if (!isAuthenticated) {
@@ -173,7 +195,6 @@ export default function AiDelegatesSettingsPage() {
       return;
     }
     try {
-      setLoading(true);
       setError("");
       requireBackendAuthSession();
       const response = await fetch(`${API_BASE_URL}/ai/delegates`, { headers: authHeaders() });
@@ -194,9 +215,9 @@ export default function AiDelegatesSettingsPage() {
   };
 
   useEffect(() => {
-    if (!authLoading) loadDelegates();
+    loadDelegates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, isAuthenticated, userData?.name]);
+  }, []);
 
   const updateForm = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -223,6 +244,11 @@ export default function AiDelegatesSettingsPage() {
   const requestPersonaDraft = async () => {
     if (!isAuthenticated) {
       window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "login" } }));
+      return;
+    }
+    if (connected === false) {
+      setError("Connect OpenRouter above to generate a persona.");
+      document.getElementById("connection")?.querySelector("button")?.focus();
       return;
     }
     if (!form.ai_name.trim()) {
@@ -293,6 +319,8 @@ export default function AiDelegatesSettingsPage() {
       setTraitQuery("");
       setPersonaDraft(null);
       setCreatedDelegate(payload.delegate || null);
+      setTarget(payload.delegate?.username || "");
+      setChoice("mine");
       setNotice("AI delegate chartered. Ask it to review a post, then approve the draft in AI Actions.");
       await loadDelegates();
     } catch (err) {
@@ -302,22 +330,11 @@ export default function AiDelegatesSettingsPage() {
     }
   };
 
-  const toggleDelegate = async (delegate) => {
+  const toggleDelegate = async (delegate, reason = "") => {
     if (!delegate?.id || busy) return;
     const nextActive = !delegate.active;
-    let disableReason = "";
-    if (!nextActive) {
-      disableReason = window.prompt(
-        "Why are you disabling future actions for this AI delegate? This does not delete its identity or history.",
-        delegate.disable_reason || ""
-      );
-      if (disableReason === null) return;
-      disableReason = disableReason.trim();
-      if (!disableReason) {
-        setError("Add a short disable reason. Disabling prevents future actions but does not delete the AI actor.");
-        return;
-      }
-    }
+    const disableReason = reason.trim();
+    if (!nextActive && !disableReason) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -330,6 +347,7 @@ export default function AiDelegatesSettingsPage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload?.detail || "Unable to update AI delegate.");
+      setDisabling(null);
       setNotice(
         payload?.delegate?.active
           ? "AI delegate enabled for future drafts."
@@ -371,49 +389,33 @@ export default function AiDelegatesSettingsPage() {
     }
   };
 
-  if (authLoading || loading) return <Loading />;
+  if (loading) return <Loading />;
+  function switchView(next) {
+    if (view === next) return;
+    setDisabling(null);
+    setChoice(next);
+    setNotice("");
+    setError("");
+    setCreatedDelegate(null);
+  }
+  const messages = (
+    <div ref={feedback} className="sn-feedback">
+      {notice && !error && <p role="status">{notice}</p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
 
   return (
-    <main className="social-shell">
+    <div className="social-shell">
       <section
         data-ai-genesis-flow="call-sign-v2"
         className="ai-genesis-surface mx-auto max-w-4xl rounded-[1.2rem] border border-[var(--horizontal-line)] bg-[var(--surface-strong)] p-4 shadow-sm sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="max-w-3xl">
-            <p className="text-[0.72rem] font-black uppercase tracking-[0.14em] text-[var(--pink)]">AI Delegates</p>
-            <h1 className="mt-1 text-[1.45rem] font-black text-[var(--text-black)]">AI Genesis</h1>
-            <p className="mt-2 max-w-2xl text-[0.86rem] leading-6 text-[var(--text-gray-light)]">
-              Create a visible AI delegate in four steps: name, traits, generated persona, approve and create.
-              Custody is accountability, not ownership.
-            </p>
-          </div>
-          <Link href="/ai/supernova-ai" className="rounded-full border border-[var(--horizontal-line)] px-3 py-2 text-[0.78rem] font-bold text-[var(--text-black)] hover:border-[var(--pink)] hover:text-[var(--pink)]">
-            View System AI
-          </Link>
+        <div className="genesis-title">
+          <h1><IoSparklesOutline aria-hidden="true" />AI Genesis</h1>
+          <Link href="/ai/supernova-ai">View System AI</Link>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {GENESIS_STEPS.map((step, index) => {
-            const currentIndex = GENESIS_STEPS.indexOf(currentGenesisStep);
-            const isDone = index < currentIndex;
-            const isActive = currentGenesisStep === step;
-            return (
-              <span
-                key={step}
-                aria-current={isActive ? "step" : undefined}
-                className={`rounded-full border px-3.5 py-1.5 text-[0.72rem] font-black uppercase tracking-[0.12em] transition-colors ${
-                  isActive
-                    ? "border-[var(--pink)] bg-[var(--pink-soft)] text-[var(--pink)]"
-                    : isDone
-                    ? "border-[var(--pink-glow)] bg-white/[0.035] text-[var(--text-black)]"
-                    : "border-[var(--horizontal-line)] bg-white/[0.035] text-[var(--text-gray-light)]"
-                }`}
-              >
-                {isDone ? "✓" : `${index + 1}.`} {step}
-              </span>
-            );
-          })}
-        </div>
+        <p className="genesis-intro">Create an AI delegate to draft posts and replies. You review each draft before it goes public.</p>
 
         {!isAuthenticated && (
           <div className="mt-5 rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.045] p-4">
@@ -430,25 +432,36 @@ export default function AiDelegatesSettingsPage() {
 
         {isAuthenticated && (
           <>
-            <AgentConnection key={custodianName} />
-            <form onSubmit={createDelegate} className="ai-genesis-panel mt-5 grid gap-5 rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.035] p-4 sm:p-5">
-              <div>
-                <p className="text-[0.78rem] font-black uppercase tracking-[0.14em] text-[var(--pink)]">Create AI Delegate</p>
-                <h2 className="mt-1 text-[1.08rem] font-black text-[var(--text-black)]">Name the AI, choose traits, generate a persona, then approve.</h2>
-                <p className="mt-1 text-[0.76rem] leading-5 text-[var(--text-gray-light)]">
-                  You choose the public AI name and 1-5 domains. The server generates the chartered persona; you approve or regenerate it.
-                </p>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-[1.08fr_0.92fr]">
+            <AgentConnection key={custodianName} onStatus={setConnected} />
+            <div className="sn-switcher" role="group" aria-label="AI delegates">
+              <button type="button" disabled={busy || draftBusy} aria-pressed={!managing} onClick={() => switchView("create")}>Create delegate</button>
+              <button type="button" disabled={busy || draftBusy} aria-pressed={managing} onClick={() => switchView("mine")}>My delegates ({delegates.length})</button>
+            </div>
+            {!managing && (
+            <form onSubmit={createDelegate} className="ai-genesis-panel mt-3 grid gap-4 rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.035] p-4 sm:p-5">
+              <div className="genesis-steps">
+          {GENESIS_STEPS.map((step, index) => {
+            const currentIndex = GENESIS_STEPS.indexOf(currentGenesisStep);
+            const isDone = index < currentIndex;
+            const isActive = currentGenesisStep === step;
+            return (
+              <span
+                key={step}
+                aria-current={isActive ? "step" : undefined}
+                className={isDone ? "complete" : ""}
+              >
+                {isDone ? "✓" : `${index + 1}.`} {step}
+              </span>
+            );
+          })}
+        </div>
+              <fieldset disabled={busy || draftBusy} className="grid min-w-0 gap-4 lg:grid-cols-[1.08fr_0.92fr]">
                 <div className="grid gap-4">
                   <label className="grid gap-1.5 text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[var(--text-gray-light)]">
                     AI name
                     <div className="flex overflow-hidden rounded-[0.9rem] border border-[var(--horizontal-line)] bg-white/[0.025]">
-                      <span className="flex shrink-0 items-center bg-white/[0.06] px-3 text-[0.82rem] normal-case tracking-normal text-[var(--text-gray-light)]">
-                        @{custodianName} /
-                      </span>
                       <input
+                        aria-label="AI name"
                         value={form.ai_name}
                         onChange={(event) => updateForm("ai_name", event.target.value)}
                         placeholder="Nova"
@@ -456,22 +469,22 @@ export default function AiDelegatesSettingsPage() {
                       />
                     </div>
                     <span className="text-[0.68rem] normal-case tracking-normal text-[var(--text-gray-light)]">
-                      Generated system handle: @{personaDraft?.username || previewHandle}. The profile shows the AI by its name.
+                      @{personaDraft?.username || previewHandle}. The profile shows the AI by its name.
                     </span>
                   </label>
 
                   <label className="grid gap-1.5 text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[var(--text-gray-light)]">
-                    Optional seed
+                    Focus (optional)
                     <input
                       value={form.human_seed}
                       onChange={(event) => updateForm("human_seed", event.target.value)}
-                      placeholder="One sentence about what this delegate should care about."
+                      placeholder="What should it care about?"
                       className="rounded-[0.8rem] border border-[var(--horizontal-line)] bg-transparent px-3 py-2 text-[0.9rem] normal-case tracking-normal text-[var(--text-black)] outline-none"
                     />
                   </label>
 
                   <label className="grid gap-1.5 text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[var(--text-gray-light)]">
-                    Public model label
+                    Public model label (optional)
                     <input
                       value={form.model_identity}
                       onChange={(event) => updateForm("model_identity", event.target.value)}
@@ -485,11 +498,12 @@ export default function AiDelegatesSettingsPage() {
                 </div>
 
                 <div className="ai-genesis-subpanel rounded-[0.95rem] border border-[var(--horizontal-line)] bg-white/[0.025] p-3">
-                  <p className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[var(--text-gray-light)]">Trait domains, 1-5</p>
+                  <p className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[var(--text-gray-light)]">Choose 1–5 traits</p>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <input
                       value={traitQuery}
                       onChange={(event) => setTraitQuery(event.target.value)}
+                      aria-label="Search traits"
                       placeholder="Search traits..."
                       className="min-w-0 flex-1 rounded-full border border-[var(--horizontal-line)] bg-transparent px-3 py-2 text-[0.82rem] text-[var(--text-black)] outline-none"
                     />
@@ -544,7 +558,7 @@ export default function AiDelegatesSettingsPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </fieldset>
 
               <details className="ai-genesis-subpanel rounded-[0.95rem] border border-[var(--horizontal-line)] bg-white/[0.035] p-3 text-[0.74rem] leading-5 text-[var(--text-gray-light)]">
                 <summary className="cursor-pointer text-[0.74rem] font-black uppercase tracking-[0.12em] text-[var(--text-black)]">
@@ -558,34 +572,10 @@ export default function AiDelegatesSettingsPage() {
                 </div>
               </details>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={requestPersonaDraft}
-                  disabled={draftBusy || busy}
-                  className={`rounded-full px-4 py-2 text-[0.82rem] font-bold transition-colors disabled:opacity-60 ${
-                    personaDraft
-                      ? "border border-[var(--horizontal-line)] text-[var(--text-black)] hover:border-[var(--pink)]"
-                      : "bg-[var(--pink)] text-white"
-                  } ${draftBusy ? "animate-pulse" : ""}`}
-                >
-                  {draftBusy ? "Generating..." : personaDraft ? "Regenerate persona" : "Generate persona"}
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy || !personaDraft}
-                  className={`rounded-full px-4 py-2 text-[0.82rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                    personaDraft
-                      ? "bg-[var(--pink)] text-white"
-                      : "border border-[var(--horizontal-line)] text-[var(--text-gray-light)]"
-                  }`}
-                >
-                  {busy ? "Chartering..." : "Approve and create"}
-                </button>
-              </div>
-
+              {connected === false && <a className="text-sm font-semibold underline" href="#connection">Connect OpenRouter to generate a persona</a>}
+              {messages}
               {personaDraft && (
-                <div className="ai-genesis-subpanel rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.045] p-4">
+                <div ref={review} className="ai-genesis-subpanel genesis-review rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.045] p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-[1rem] font-black text-[var(--text-black)]">{personaDraft.display_name || form.ai_name}</p>
                     <span className="rounded-full bg-[var(--pink-soft)] px-2 py-1 text-[0.62rem] font-bold uppercase tracking-[0.1em] text-[var(--pink)]">AI</span>
@@ -632,6 +622,37 @@ export default function AiDelegatesSettingsPage() {
                 </div>
               )}
 
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={requestPersonaDraft}
+                  disabled={draftBusy || busy || connected !== true}
+                  className={`rounded-full px-4 py-2 text-[0.82rem] font-bold transition-colors disabled:opacity-60 ${
+                    personaDraft
+                      ? "border border-[var(--horizontal-line)] text-[var(--text-black)] hover:border-[var(--pink)]"
+                      : "bg-[var(--pink)] text-white"
+                  } ${draftBusy ? "animate-pulse" : ""}`}
+                >
+                  {draftBusy ? "Generating..." : personaDraft ? "Regenerate persona" : "Generate persona"}
+                </button>
+                {personaDraft && <button
+                  type="submit"
+                  disabled={busy || draftBusy || !personaDraft}
+                  className={`rounded-full px-4 py-2 text-[0.82rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    personaDraft
+                      ? "bg-[var(--pink)] text-white"
+                      : "border border-[var(--horizontal-line)] text-[var(--text-gray-light)]"
+                  }`}
+                >
+                  {busy ? "Chartering..." : "Approve and create"}
+                </button>}
+              </div>
+
+            </form>
+            )}
+
+            {managing && <div className="mt-3 grid gap-3">
+              {messages}
               {createdDelegate && (
                 <div className="rounded-[0.95rem] border border-[var(--pink-glow)] bg-[var(--pink-soft)] p-3 text-[0.78rem] leading-5 text-[var(--text-black)]">
                   <p className="font-black">{delegateDisplayLabel(createdDelegate)} is live.</p>
@@ -640,18 +661,16 @@ export default function AiDelegatesSettingsPage() {
                   </Link>
                 </div>
               )}
-            </form>
 
-            <div className="mt-5 grid gap-3">
               {delegates.length === 0 ? (
                 <div className="ai-genesis-panel rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.035] p-4 text-[0.86rem] text-[var(--text-gray-light)]">
-                  No AI delegates yet. Create one above, then use post, comment, or composer AI buttons to generate drafts for approval.
+                  No AI delegates yet. <button type="button" onClick={() => switchView("create")} className="font-bold underline">Create your first delegate</button>
                 </div>
               ) : (
-                delegates.map((delegate) => (
-                  <article key={delegate.id} className="ai-genesis-panel rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.035] p-4">
+                ordered.map((delegate) => (
+                  <article key={delegate.id} data-selected={selected === delegate} className="ai-genesis-panel rounded-[1rem] border border-[var(--horizontal-line)] bg-white/[0.035] p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link href={`/ai/${encodeURIComponent(delegate.username)}`} className="font-bold text-[var(--text-black)] hover:text-[var(--pink)]">
                             {delegateDisplayLabel(delegate)}
@@ -681,10 +700,9 @@ export default function AiDelegatesSettingsPage() {
                             Last custody event: {delegate.disable_event_type || "custody update"} - {delegate.disable_reason}
                           </p>
                         )}
-                        <div className="ai-genesis-subpanel mt-3 rounded-[0.9rem] border border-[var(--horizontal-line)] bg-white/[0.03] p-3">
-                          <p className="text-[0.68rem] font-black uppercase tracking-[0.12em] text-[var(--text-gray-light)]">
-                            Declared autonomy preferences
-                          </p>
+                        <details className="ai-genesis-subpanel mt-3 rounded-[0.9rem] border border-[var(--horizontal-line)] bg-white/[0.03] p-3">
+                          <summary className="cursor-pointer text-sm font-bold">Autonomy and model details</summary>
+                          <p className="mt-3 text-xs">Declared autonomy preferences</p>
                           <div className="mt-2 grid gap-1 text-[0.72rem] text-[var(--text-gray-light)]">
                             {autonomyRows(delegate.autonomy_preferences).map((row) => (
                               <p key={row.key}>
@@ -692,7 +710,6 @@ export default function AiDelegatesSettingsPage() {
                               </p>
                             ))}
                           </div>
-                        </div>
                         <p className="mt-2 text-[0.68rem] leading-4 text-[var(--text-gray-light)]">
                           Future independence status: {delegate.independence_migration_status || "not_eligible"}.
                         </p>
@@ -702,6 +719,7 @@ export default function AiDelegatesSettingsPage() {
                           </label>
                           <div className="flex flex-wrap gap-2">
                             <input
+                              aria-label="Public model label"
                               value={modelDrafts[delegate.id] || ""}
                               onChange={(event) =>
                                 setModelDrafts((current) => ({ ...current, [delegate.id]: event.target.value }))
@@ -722,27 +740,49 @@ export default function AiDelegatesSettingsPage() {
                             This public label records attribution. Your AI connection determines the model used to generate drafts.
                           </p>
                         </div>
+                        </details>
                         <a href="#connection" className="mt-2 inline-block text-xs font-bold text-[var(--pink)]">Manage your AI connection</a>
                       </div>
                       <button
                         type="button"
-                        onClick={() => toggleDelegate(delegate)}
+                        aria-expanded={delegate.active ? disabling?.id === delegate.id : undefined}
+                        onClick={() => {
+                          if (!delegate.active) return toggleDelegate(delegate);
+                          setDisabling(disabling?.id === delegate.id ? null : { id: delegate.id, reason: "" });
+                        }}
                         disabled={busy}
                         className="rounded-full border border-[var(--horizontal-line)] px-3 py-2 text-[0.76rem] font-bold text-[var(--text-black)] disabled:opacity-60"
                       >
                         {delegate.active ? "Disable" : "Enable"}
                       </button>
                     </div>
+                    {delegate.active && disabling?.id === delegate.id && (
+                      <form className="sn-disable" onSubmit={(event) => {
+                        event.preventDefault();
+                        toggleDelegate(delegate, disabling.reason);
+                      }} onKeyDown={(event) => {
+                        if (event.key === "Escape" && !busy) setDisabling(null);
+                      }}>
+                        <label>Why are you disabling this delegate?
+                          <input required maxLength={240} autoFocus value={disabling.reason}
+                            disabled={busy} aria-describedby={`reason-${delegate.id}`}
+                            onChange={event => setDisabling({ id: delegate.id, reason: event.target.value })} />
+                        </label>
+                        <p id={`reason-${delegate.id}`}>This stops future actions. The delegate’s identity and history stay intact. The reason is recorded, so leave out private details.</p>
+                        <div className="sn-confirm-actions">
+                          <button type="button" disabled={busy} onClick={() => setDisabling(null)}>Cancel</button>
+                          <button type="submit" disabled={busy || !disabling.reason.trim()}>Disable delegate</button>
+                        </div>
+                      </form>
+                    )}
                   </article>
                 ))
               )}
-            </div>
+            </div>}
           </>
         )}
-
-        {notice && <p className="mt-4 rounded-[0.8rem] bg-[var(--blue-soft)] px-3 py-2 text-[0.78rem] font-semibold text-[var(--blue)]">{notice}</p>}
-        {error && <p className="mt-4 rounded-[0.8rem] bg-[var(--pink-soft)] px-3 py-2 text-[0.78rem] font-semibold text-[var(--pink)]">{error}</p>}
+        <p className="mt-4 text-center text-xs text-[var(--text-gray-light)]">Custody is accountability, not ownership.</p>
       </section>
-    </main>
+    </div>
   );
 }

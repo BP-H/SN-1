@@ -8,8 +8,12 @@ export async function sellerApi(path, method = "GET", body) {
   const response = await fetch(API_BASE_URL + "/commerce/me" + path, {
     method, headers, body: body instanceof FormData ? body : JSON.stringify(body),
     cache: "no-store",
+  }).catch(() => {
+    throw new Error(method === "GET" ? "Couldn’t reach your shop. Check your connection." : "Connection interrupted. Refresh to check your changes before trying again.");
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => {
+    throw new Error("Shop temporarily unavailable. Refresh to check your changes.");
+  });
   if (!response.ok) {
     const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
     throw new Error(detail || "Could not update the shop.");

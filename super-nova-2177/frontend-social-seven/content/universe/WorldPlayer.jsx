@@ -18,17 +18,18 @@ import { authHeaders } from "@/utils/authSession";
 import { mainOrigin, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import WorldDirectory from "./WorldDirectory";
 import { fly, readFrame } from "./flight.mjs";
-import { clamp } from "./folds.mjs";
+import { departMap } from "./passage.mjs";
+import { pilot } from "./pilot.mjs";
 import { lineage, sceneFor } from "./world.mjs";
 
-function Flight({ scene, source, video, paused, boost, skipIntro }) {
+function Flight({ scene, source, video, paused, boost, skipIntro, editing, onSteer }) {
   const canvas = useRef(null);
   const renderer = useRef(null);
-  const steering = useRef({ x: 0, y: 0, boost: false });
+  const [input] = useState(pilot);
+  const blocked = paused || editing;
   const [status, report] = useState("");
   const [gates, score] = useState(0);
   useEffect(() => {
-    const input = steering.current;
     const flight = fly(canvas.current, scene, input, null, () => score((n) => n + 1), skipIntro);
     renderer.current = flight;
     let stop;
@@ -46,46 +47,57 @@ function Flight({ scene, source, video, paused, boost, skipIntro }) {
         });
       else report("External media · Using post text");
     }
-    const steer = (e) => {
-      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      const [dx, dy] =
-        { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key] || [];
-      if (dx === undefined) return;
-      e.preventDefault();
-      input.x = clamp(input.x + dx * 0.17, -1, 1);
-      input.y = clamp(input.y + dy * 0.17, -1, 1);
-    };
-    window.addEventListener("keydown", steer, true);
     return () => {
       stop?.();
       flight.destroy();
-      window.removeEventListener("keydown", steer, true);
+      input.stop();
     };
     // A distinct scene/media is mounted with a new key by the player.
-  }, [scene, source, video, skipIntro]);
+  }, [scene, source, video, skipIntro, input]);
   useEffect(() => {
     renderer.current.pause(paused);
   }, [paused, scene]);
   useEffect(() => {
-    steering.current.boost = boost;
-  }, [boost]);
-  function point(e) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    steering.current.x = clamp(((e.clientX - rect.left) / rect.width - 0.5) * 2.7, -1, 1);
-    steering.current.y = clamp(((e.clientY - rect.top) / rect.height - 0.5) * 2.7, -1, 1);
-  }
+    input.boost = boost;
+  }, [boost, input]);
+  useEffect(() => {
+    if (blocked) return;
+    const steer = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (input.key(e.key, true)) {
+        e.preventDefault();
+        onSteer(true);
+      }
+    };
+    const up = (e) => input.key(e.key, false);
+    window.addEventListener("keydown", steer, true);
+    window.addEventListener("keyup", up, true);
+    window.addEventListener("blur", input.stop);
+    document.addEventListener("visibilitychange", input.stop);
+    return () => {
+      input.stop();
+      window.removeEventListener("keydown", steer, true);
+      window.removeEventListener("keyup", up, true);
+      window.removeEventListener("blur", input.stop);
+      document.removeEventListener("visibilitychange", input.stop);
+    };
+  }, [blocked, input, onSteer]);
   return (
     <>
       <canvas
         ref={canvas}
-        aria-label="Origami flight. Drag or use arrow keys to steer through the triangles."
+        aria-label="Origami flight. Drag anywhere or use arrow keys or WASD to fly through the triangles."
+        onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          point(e);
+          const stage = e.currentTarget;
+          if (!blocked && input.start(e, stage.clientWidth, stage.clientHeight)) stage.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e);
+          if (!blocked && input.move(e)) onSteer(true);
         }}
+        onPointerUp={(e) => input.release(e.pointerId)}
+        onPointerCancel={(e) => input.release(e.pointerId)}
+        onLostPointerCapture={(e) => input.release(e.pointerId)}
       />
       <div key={gates} className={gates ? "sn-score sn-gate" : "sn-score"}>
         {String(gates).padStart(2, "0")} △ <span>Gates</span>
@@ -118,6 +130,9 @@ export default function WorldPlayer({
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
   const [paused, pause] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const secondaryBoost = useRef(null);
+  const [steered, markSteered] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const [boost, speed] = useState(false);
   const [index, show] = useState(0);
   const { isAuthenticated } = useUser();
@@ -148,6 +163,7 @@ export default function WorldPlayer({
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     element.showModal();
+    const endPassage = departMap(element);
     const handleBack = () => exit.current();
     let active = true;
     queueMicrotask(() => {
@@ -164,6 +180,7 @@ export default function WorldPlayer({
       active = false;
       window.removeEventListener("popstate", handleBack);
       if (history.state?.snFlight) history.back();
+      endPassage?.();
       element.close();
       window.dispatchEvent(new Event("supernova:show-header"));
       document.body.style.overflow = before;
@@ -185,6 +202,7 @@ export default function WorldPlayer({
   }, [url, preview]);
 
   function switchTo(next) {
+    speed(false);
     choose(next);
     edit("");
     allow(false);
@@ -237,7 +255,9 @@ export default function WorldPlayer({
         key={sceneKey + index}
         scene={scene}
         skipIntro={!!trying}
-        paused={paused}
+        paused={paused || browsing}
+        editing={panel}
+        onSteer={markSteered}
         boost={boost}
         source={source}
         video={!images.length && !!media.video}
@@ -262,12 +282,27 @@ export default function WorldPlayer({
         </button>
       </div>
       <div className="sn-pilot">
-        {!panel && !trying && (
-          <p>{paused ? "Flight paused" : "Drag or use arrow keys to fly through the gates"}</p>
+        {!panel && (paused || !steered) && (
+          <p className="sn-hint">{paused ? "Flight paused" : <>Drag anywhere <span>or use arrow keys </span>to fly through the gates</>}</p>
         )}
         <div>
-          {!trying && <WorldDirectory current={id} />}
-          <button type="button" aria-label="Boost" aria-pressed={boost} onClick={() => speed(!boost)}>
+          {!trying && <WorldDirectory current={id} onBrowse={setBrowsing} />}
+          <button type="button" aria-label="Boost" aria-pressed={boost}
+            title={boost ? "Return to cruising speed" : "Boost speed"}
+            onPointerDown={(e) => {
+              // A secondary finger does not reliably generate a synthetic click.
+              secondaryBoost.current = e.pointerType === "touch" && !e.isPrimary ? e.pointerId : null;
+              if (secondaryBoost.current !== null) {
+                e.preventDefault();
+                speed(value => !value);
+              }
+            }}
+            onClick={(e) => {
+              if (secondaryBoost.current === null || e.nativeEvent.pointerId !== secondaryBoost.current) {
+                speed(value => !value);
+              }
+              secondaryBoost.current = null;
+            }}>
             <IoFlashOutline />
           </button>
           {images.length > 1 && (

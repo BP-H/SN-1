@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberMapEntry } from "@/content/universe/passage.mjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -109,6 +110,7 @@ export default function DesktopRightRail() {
           </span>
           <Link
             href="/universe"
+            onClick={rememberMapEntry}
             className="desktop-panel-action ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
             aria-label="Open universe map"
             title="Open universe map"

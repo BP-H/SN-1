@@ -66,7 +66,7 @@ const palettes = [
   [/\b(green|mint)\b|초록/i, "forest"],
   [/\b(blue|cyan)\b|파란/i, "ice"],
   [/\b(red|fire|lava|volcano|sunrise)\b|불꽃/i, "solar"],
-  [/\b(night|moon|purple|space|orbit|stars?)\b|우주|밤|달/i, "moon"],
+  [/\b(night|moon|purple|space|orbit|stars?|galax(?:y|ies)|cosmos|nebula)\b|우주|은하|밤|달/i, "moon"],
   [/\b(ice|snow|winter|glacier|ocean)\b|바다|눈|얼음/i, "ice"],
   [/\b(forest|jungle|trees?)\b|숲/i, "forest"],
   [/\b(bloom|flowers?)\b|벚꽃|꽃/i, "pink"],
@@ -75,7 +75,7 @@ const palettes = [
 const regions = [
   [/\b(ocean|sea|water|lake|waves?)\b|바다|파도/i, "sea"],
   [/\b(towers?|city|skyline|crystals?|forest)\b|도시|숲/i, "spires"],
-  [/\b(space|orbit|stars?)\b|우주|별/i, "orbit"],
+  [/\b(space|orbit|stars?|galax(?:y|ies)|cosmos|nebula)\b|우주|은하|별/i, "orbit"],
   [/\b(peaks?|alpine|mountains?|canyon|ice)\b|산|협곡/i, "peaks"],
 ];
 

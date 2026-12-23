@@ -38,6 +38,8 @@ export function WorldLaunch({ auto = false, onExit, label = "Enter universe", ..
         type="button"
         className={props.preview && label === "Preview universe" ? "sn-preview" : "sn-enter"}
         aria-label={label}
+        onPointerEnter={() => { import("./WorldPlayer").catch(() => {}); }}
+        onFocus={() => { import("./WorldPlayer").catch(() => {}); }}
         onClick={(e) => {
           e.stopPropagation();
           show(true);

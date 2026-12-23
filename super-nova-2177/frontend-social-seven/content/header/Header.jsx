@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { rememberMapEntry } from "@/content/universe/passage.mjs";
 import { Mark } from "@/content/universe/WorldControls";
 import { leaveCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -48,13 +50,7 @@ function saveSeenActivityIds(key, ids) {
   localStorage.setItem(key, JSON.stringify(unique));
 }
 
-export default function Header({
-  errorMsg,
-  setErrorMsg,
-  setNotify,
-  showSettings,
-  setShowSettings,
-}) {
+export default function Header() {
   const { focusSearchInput } = useContext(SearchInputContext);
   const { t } = useI18n();
   const { userData, defaultAvatar, isAuthenticated } = useUser();
@@ -63,6 +59,11 @@ export default function Header({
   const [headerHidden, setHeaderHidden] = useState(false);
   const [seenActivityIds, setSeenActivityIds] = useState([]);
   const pathname = usePathname();
+  useEffect(() => {
+    setShowNotifications(false);
+    setShowMenu(false);
+    setHeaderHidden(false);
+  }, [pathname]);
   const router = useRouter();
   const headerRef = useRef(null);
   const { data: activity } = useQuery({
@@ -279,7 +280,7 @@ export default function Header({
             </button>
 
             <div className="sn-header-tools flex shrink-0 items-center gap-1.5">
-              <a className="sn-brand-link" href="/universe" aria-label="Live Universe" title="Live Universe"><Mark/></a>
+              <Link className="sn-brand-link" href="/universe" onClick={rememberMapEntry} aria-label="Live Universe" title="Live Universe"><Mark/></Link>
               <AssistantOrb />
               <a
                 href="https://github.com/BP-H/SN-1"
@@ -308,7 +309,6 @@ export default function Header({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setShowSettings(false);
                   setShowNotifications((value) => {
                     const next = !value;
                     if (next) markNotificationsSeen();
@@ -338,7 +338,6 @@ export default function Header({
       <SupernovaMenu
         open={showMenu}
         onClose={() => setShowMenu(false)}
-        openProfileSettings={() => setShowSettings(true)}
       />
     </div>
   );

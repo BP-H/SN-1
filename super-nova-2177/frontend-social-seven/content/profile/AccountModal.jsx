@@ -1,5 +1,6 @@
 "use client";
 
+import Dialog from "@/content/Dialog";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -56,29 +57,24 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
   const [notice, setNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const usernameInputRef = useRef(null);
-  const backdropPressRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  /* Start typing immediately: focus the first field when the panel opens. */
   useEffect(() => {
-    if (open) usernameInputRef.current?.focus?.();
-  }, [open]);
-
-  /* Escape closes the panel. */
-  useEffect(() => {
-    if (!open) return undefined;
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    if (!open || !mounted) return;
+    const field = usernameInputRef.current;
+    field?.form?.scrollTo(0, 0);
+    if (matchMedia("(pointer: fine)").matches) field?.focus({ preventScroll: true });
+  }, [open, mounted, mode]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setShowPassword(false);
+      setPassword("");
+      return;
+    }
     setMode(initialMode === "login" ? "login" : "create");
     setConnect(false);
     setError("");
@@ -93,8 +89,8 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
   if (onCreatorDomain()) {
     const destination = creator ? "/users/" + creator : "/";
     return createPortal(
-      <div className="fixed inset-0 z-[2147483000] grid place-items-center bg-black/65 p-5">
-        <div className="profile-auth-card max-w-sm rounded-2xl p-6" role="dialog" aria-label="Continue on SuperNova">
+      <Dialog label="Continue on SuperNova" onDismiss={onClose}>
+        <div className="profile-auth-card max-w-sm rounded-2xl p-6">
           <p className="font-bold">This is a public profile.</p>
           <p className="my-3 text-sm">Sign in or create your account on SuperNova to interact.</p>
           <a className="font-bold text-[var(--pink)]" href={mainOrigin + destination + "?account=" + mode}>
@@ -102,7 +98,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
           </a>
           <button className="ml-4 text-sm" type="button" onClick={onClose}>Cancel</button>
         </div>
-      </div>, document.body
+      </Dialog>, document.body
     );
   }
   const avatarStyle = speciesAvatarStyle(species || "human");
@@ -193,28 +189,19 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
   };
 
   return createPortal(
-    <div
-      className="profile-auth-portal fixed inset-0 z-[2147483000] flex items-center justify-center bg-black/65 px-4 py-[max(1.25rem,env(safe-area-inset-top,0px))] backdrop-blur-sm"
-      onPointerDown={(event) => {
-        backdropPressRef.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        /* Close only when the press started AND ended on the backdrop, so
-           drag-selecting text in a field never throws away typed input. */
-        if (event.target === event.currentTarget && backdropPressRef.current) onClose();
-      }}
-    >
+    <Dialog label={t("account.supernovaAccount")} className="sn-account-dialog" onDismiss={onClose}>
       <form
         onSubmit={submit}
-        className="profile-auth-card hide-scrollbar w-full max-w-[24rem] overflow-y-auto rounded-[1.35rem] p-4 shadow-[0_18px_60px_rgba(0,0,0,0.48)]"
-        style={{ maxHeight: "calc(100dvh - 2.5rem)" }}
+        className="profile-auth-card w-full max-w-[24rem] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="sn-account-heading mb-3 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <img src={defaultAvatar} alt="" className="h-12 w-12 shrink-0 rounded-full border object-cover" style={avatarStyle} />
             <div className="min-w-0">
-              <p className="truncate text-[1rem] font-black">{t("account.supernovaAccount")}</p>
+              <h2 className="text-[1rem] font-bold leading-tight">
+                {mode === "create" ? t("account.createAccount") : mode === "reset" ? "Reset password" : t("account.signIn")}
+              </h2>
               <p className="auth-muted mt-0.5 text-[0.7rem]">
                 {mode === "create"
                   ? t("account.chooseUsernameAndPrincipal")
@@ -233,14 +220,12 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
             <IoClose />
           </button>
         </div>
-        <p className="auth-muted mb-3 rounded-[1rem] px-3 py-2 text-[0.72rem] leading-5">
-          {mode === "reset"
-            ? "Enter the email or username for your account. If reset email delivery is enabled, SuperNova will send a reset link."
-            : "SuperNova is nonprofit public-interest infrastructure for contribution records. Create your profile, then review, vote, discuss, ratify, and collaborate. No tokens, equity, payouts, compensation promises, or financial reward guarantees."}
-        </p>
+        {mode === "reset" && (
+          <p className="auth-muted mb-3 text-[0.8rem] leading-5">Enter your email or username to request a password reset link.</p>
+        )}
 
-        {mode !== "reset" && (
-          <div className="grid gap-2">
+        {mode !== "reset" && authConfigured && (
+          <div className="sn-provider-options grid gap-2">
             {PROVIDERS.filter((provider) => provider.visible).map((provider) => (
               <button
                 key={provider.key}
@@ -257,11 +242,11 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
           </div>
         )}
 
-        <div className="auth-divider my-3 flex items-center gap-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em]">
+        {authConfigured && mode !== "reset" && <div className="auth-divider my-3 flex items-center gap-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em]">
           <span className="h-px flex-1" />
-          <span>{mode === "reset" ? "Reset" : t("account.account")}</span>
+          <span>{t("account.account")}</span>
           <span className="h-px flex-1" />
-        </div>
+        </div>}
 
         <div className="grid gap-2">
           <input
@@ -269,6 +254,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             className="auth-input h-11 rounded-[0.95rem] px-3 text-[0.86rem] outline-none"
+            aria-label={mode === "reset" ? "Email or username" : t("account.username")}
             placeholder={mode === "reset" ? "Email or username" : t("account.username")}
             autoComplete="username"
           />
@@ -277,6 +263,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="auth-input h-11 rounded-[0.95rem] px-3 text-[0.86rem] outline-none"
+              aria-label={t("account.email")}
               placeholder={t("account.email")}
               type="email"
               autoComplete="email"
@@ -288,6 +275,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="auth-input h-11 w-full rounded-[0.95rem] py-0 pl-3 pr-11 text-[0.86rem] outline-none"
+                aria-label={t("account.password")}
                 placeholder={t("account.password")}
                 type={showPassword ? "text" : "password"}
                 autoComplete={mode === "create" ? "new-password" : "current-password"}
@@ -328,6 +316,7 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
                 return (
                   <button
                     key={item.key}
+                    aria-pressed={selected}
                     type="button"
                     onClick={() => setSpecies(item.key)}
                     className={`flex h-10 items-center justify-center gap-1.5 rounded-full text-[0.72rem] font-semibold ${
@@ -351,8 +340,8 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
           </>
         )}
 
-        {error && <p className="auth-error mt-3 rounded-[0.85rem] px-3 py-2 text-[0.76rem]">{error}</p>}
-        {notice && <p className="auth-muted mt-3 rounded-[0.85rem] px-3 py-2 text-[0.76rem]">{notice}</p>}
+        {error && <p role="alert" className="auth-error mt-3 rounded-[0.85rem] px-3 py-2 text-[0.76rem]">{error}</p>}
+        {notice && <p role="status" className="auth-muted mt-3 rounded-[0.85rem] px-3 py-2 text-[0.76rem]">{notice}</p>}
 
         <button
           type="submit"
@@ -383,13 +372,11 @@ export default function AccountModal({ open, initialMode = "login", onClose = ()
             {mode === "reset" ? t("account.signIn") : switchLabel}
           </button>
         </p>
-        {mode !== "reset" && !authConfigured && (
-          <p className="auth-muted mt-2 text-center text-[0.66rem] leading-4">
-            {t("account.providerEnvNote")}
-          </p>
-        )}
+        {mode === "create" && <p className="auth-muted mt-3 text-[0.7rem] leading-4">
+          SuperNova is a nonprofit. Participation offers no tokens, equity, payouts, compensation promises, or financial reward guarantees.
+        </p>}
       </form>
-    </div>,
+    </Dialog>,
     document.body
   );
 }

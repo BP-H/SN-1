@@ -321,7 +321,9 @@ export function UserProvider({ children }) {
   }, [hasStoredSocialProfile, providerProfile.id, providerProfile.provider, socialProfileKey, socialProfileLookup]);
 
   useEffect(() => {
-    if (!providerProfile.id || providerProfile.provider === "guest") return undefined;
+    // Password sign-in already returned a backend session. Social sync is only
+    // for an external identity and must not replace an existing password login.
+    if (!providerProfile.id || ["guest", "password"].includes(providerProfile.provider)) return undefined;
     if (socialProfileKey && !hasStoredSocialProfile) return undefined;
     if (needsProfileSetup) return undefined;
 

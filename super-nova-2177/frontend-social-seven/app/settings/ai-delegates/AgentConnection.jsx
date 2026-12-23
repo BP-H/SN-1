@@ -5,7 +5,7 @@ import { IoKeyOutline } from "react-icons/io5";
 import { authHeaders } from "@/utils/authSession";
 import { onCreatorDomain } from "@/utils/profileAddresses.mjs";
 
-export default function AgentConnection() {
+export default function AgentConnection({ onStatus }) {
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState("");
@@ -31,6 +31,7 @@ export default function AgentConnection() {
         return;
       }
       setConnected(data.connected);
+      onStatus(!!data.connected);
       if (path === "disconnect") setNotice("Disconnected here. You can also revoke the key in OpenRouter.");
     } catch (err) {
       setNotice(err.message || "Check your connection and try again.");
@@ -54,7 +55,7 @@ export default function AgentConnection() {
   return (
     <section
       id="connection"
-      className="mt-4 border-y border-[var(--horizontal-line)] py-3 text-xs leading-5 text-[var(--text-gray-light)]"
+      className="genesis-connection"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -67,24 +68,23 @@ export default function AgentConnection() {
           type="button"
           disabled={busy}
           onClick={() => action(connected ? "disconnect" : "start")}
-          className="border border-[var(--pink)] px-3 py-2 font-bold text-[var(--pink)] disabled:opacity-50"
+          className="rounded-xl border border-[var(--horizontal-line)] px-3 py-2 font-bold disabled:opacity-50"
         >
           {busy ? "Checking…" : connected ? "Disconnect" : "Connect OpenRouter"}
         </button>
       </div>
       <p className="mt-1">
-        Your delegates send draft text and selected images through OpenRouter to GPT-4.1 mini. Each
-        generation uses your credits, even if you discard the draft. Flights are free.
+        GPT-4.1 mini receives text and selected images via OpenRouter. Each generation uses your credits, even for discarded drafts. Flights are free.
       </p>
       <p>
         {connected
           ? "Saved for this account in this browser for up to 90 days or until sign-out."
-          : "Set a spending limit when you connect. We suggest $2. You can change it."}{" "}
+          : "Set a spending limit when you connect. We suggest $2."}{" "}
         <a
           href="https://openrouter.ai/settings/keys"
           target="_blank"
           rel="noreferrer"
-          className="font-semibold text-[var(--pink)] underline"
+          className="font-semibold underline"
         >
           Manage keys
         </a>

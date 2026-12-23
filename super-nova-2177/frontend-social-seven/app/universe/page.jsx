@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { arriveAtMap } from "@/content/universe/passage.mjs";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { IoArrowBack, IoRefreshOutline, IoImageOutline, IoGitBranchOutline } from "react-icons/io5";
 import { API_BASE_URL } from "@/utils/apiBase";
@@ -16,6 +17,8 @@ export default function UniversePage() {
   const { userData, isAuthenticated } = useUser();
   const currentUser = isAuthenticated ? userData?.name?.trim() || "" : "";
   const upload = useRef(null);
+  const sky = useRef(null);
+  useLayoutEffect(() => arriveAtMap(sky.current), []);
   const [flight, land] = useState(null);
   useEffect(() => {
     const key = new URLSearchParams(window.location.search).get("flight");
@@ -41,7 +44,7 @@ export default function UniversePage() {
     refetchInterval: 90000,
   });
   return (
-    <section className="sn-sky" aria-label="SuperNova universe">
+    <section ref={sky} className="sn-sky" aria-label="SuperNova universe">
       <header>
         <a href="/" aria-label="Back home">
           <IoArrowBack />

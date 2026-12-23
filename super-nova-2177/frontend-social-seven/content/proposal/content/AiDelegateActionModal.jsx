@@ -657,7 +657,7 @@ export default function AiDelegateActionModal({
           </p>
         </div>
         <Link href="/settings/ai-delegates" onClick={onClose} className="text-[0.68rem] font-black text-[var(--pink)]">
-          Full page
+          Open AI Genesis
         </Link>
       </div>
       <div className="ai-delegate-genesis-steps mt-3" aria-label="AI Genesis steps">
@@ -829,7 +829,7 @@ export default function AiDelegateActionModal({
           <p className="mt-2 text-[0.73rem] font-semibold leading-5 text-[var(--text-gray-light)]">
             Drafts use your OpenRouter credits.{" "}
             <Link href="/settings/ai-delegates#connection" onClick={onClose} className="font-bold text-[var(--pink)] underline">
-              Connect or manage
+              Manage in AI Genesis
             </Link>
           </p>
         )}

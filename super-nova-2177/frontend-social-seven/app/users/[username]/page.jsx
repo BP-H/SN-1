@@ -985,7 +985,6 @@ export default function UserPostsPage() {
               {profileSpecies} node
             </p>
             {profile.shop_path && <Link className="mr-3 inline-block font-semibold text-[var(--pink)]" href={profile.shop_path}>Shop</Link>}
-            {isOwnProfile && <Link className="inline-block font-semibold text-[var(--pink)]" href="/settings/shop">Manage my shop</Link>}
             {publicDomain && (
               <a
                 href={normalizeLinkHref(publicDomain)}
@@ -1040,6 +1039,12 @@ export default function UserPostsPage() {
           </div>
         </div>
 
+        {isOwnProfile && (
+          <div className="sn-profile-links">
+            <Link href="/settings/ai-delegates">AI Genesis</Link>
+            <Link href="/settings/shop">Manage my shop</Link>
+          </div>
+        )}
         {isOwnProfile ? (
           <ProfileAddresses key={username} username={username} number={profile.account_number}
             initiallyOpen={searchParams.get("connect") === "domain"} />

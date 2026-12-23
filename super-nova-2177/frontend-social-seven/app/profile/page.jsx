@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import ErrorBanner from "@/content/Error";
 import Notification from "@/content/Notification";
@@ -11,16 +10,12 @@ export default function ProfilePage() {
   const [notify, setNotify] = useState([]);
 
   return (
-    <div className="social-shell px-3 pb-6">
+    <div className="sn-profile-settings">
       {errorMsg.length > 0 && <ErrorBanner messages={errorMsg} />}
       {notify.length > 0 && <Notification messages={notify} />}
 
       <div className="mb-4">
-        <p className="text-[0.72rem] uppercase tracking-[0.22em] text-[var(--pink)]">
-          Profile
-        </p>
-        <h1 className="mt-2 text-[1.5rem] font-black">Your SuperNova identity</h1>
-        <Link href="/settings/shop" className="mt-3 inline-block font-semibold text-[var(--pink)]">Set up or manage my shop</Link>
+        <h1 className="text-[1.45rem] font-black">Profile settings</h1>
       </div>
 
       <div className="flex justify-center">

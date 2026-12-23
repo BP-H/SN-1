@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
+import "@/content/header/navigation.css";
 import LayoutClient from "./LayoutClient";
 import { API_BASE_URL } from "@/utils/apiBase";
 
@@ -69,12 +70,23 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#05070a",
+  themeColor: "#f7f9fd",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={inter.variable}>
+    <html lang="en" data-scroll-behavior="smooth" className={inter.variable} suppressHydrationWarning>
+      <head>
+        {/* Apply the saved palette before the first paint, including private receipts. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var theme;
+          try { theme = localStorage.getItem('supernova-theme'); } catch {}
+          if (theme !== 'dark' && theme !== 'light') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && theme === 'dark') meta.content = '#05070a';
+        })();` }} />
+      </head>
       <body className="antialiased social-six-font">
         {/* React hoists these into <head>; warming the API origin saves a
             DNS+TLS round-trip on the first fetch. */}
