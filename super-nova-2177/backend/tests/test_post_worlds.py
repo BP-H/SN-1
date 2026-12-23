@@ -47,6 +47,7 @@ def client(tmp_path):
         return SimpleNamespace(id=1 if token == "Rose" else 2, username=token)
 
     app = FastAPI()
+    app.state.engine = engine
     app.include_router(create_world_router(get_db, user, Post, dict))
     with TestClient(app) as c:
         yield c
@@ -67,8 +68,9 @@ def test_ordinary_posts_and_strict_opt_ins():
     for value in ['{"allow_forks":1}', '{"creator":"Rose"}', "[]", "invalid", '{"prompt":"' + "x"*241 + '"}']:
         with pytest.raises(HTTPException):
             new_world(value, "post")
+    assert new_world("{}", "decision") == {"prompt": "", "allow_forks": False}
     with pytest.raises(HTTPException):
-        new_world("{}", "decision")
+        new_world("{}", "unknown")
 
 
 def test_immutable_root_permissions_and_decisions(client):
@@ -113,3 +115,16 @@ def test_public_discovery_respects_opt_in_and_rotates_creators(client):
     assert set(results[0]) == {"id", "title", "author", "host"}
     client.post(root, headers=owner, json={}).raise_for_status()
     assert [row["id"] for row in client.get("/worlds").json()] == [6, 4, 3, 5, 1]
+
+
+def test_fork_does_not_change_decision_terms(client):
+    with Session(client.app.state.engine) as db:
+        original = {"governance_kind": "decision", "approval_threshold": 0.75, "voting_days": 7,
+                    "world": {"prompt": "sea", "allow_forks": True}}
+        db.add(Post(id=20, userName="Rose", payload=original))
+        db.commit()
+        path = "/proposals/20/world"
+        assert client.get(path).json()["root"] == original["world"]
+        assert client.post(path+"/forks", headers=other, json={"parent": 0, "prompt": "ice"}).status_code == 201
+        current = db.get(Post, 20).payload
+        assert {k: v for k, v in current.items() if k != "world_forks"} == original

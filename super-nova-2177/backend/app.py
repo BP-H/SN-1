@@ -137,11 +137,13 @@ except ImportError:  # pragma: no cover - supports running backend/app.py direct
 
 try:
     from .routers.worlds import create_world_router, new_world
+    from .routers import agent_connections
     from .routers.profile_domains import create_profile_domains_router, install_profile_domains
     from .routers.shop import create_shop_router, shop_path
     from .shop_models import ShopBase
 except ImportError:
     from routers.worlds import create_world_router, new_world
+    from routers import agent_connections
     from routers.profile_domains import create_profile_domains_router, install_profile_domains
     from routers.shop import create_shop_router, shop_path
     from shop_models import ShopBase
@@ -313,6 +315,9 @@ NO_STORE_PREFIXES = (
     "/messages",
     "/follows",
     "/api/ai",
+    "/ai/connection",
+    "/ai/delegates",
+    "/connector/actions",
     "/users/me",
     "/upload-image",
 )
@@ -1746,15 +1751,6 @@ SUPERNOVA_AI_CONSTITUTION_HASH = hashlib.sha256(
 ).hexdigest()
 
 
-def _ai_generation_model() -> str:
-    model = (
-        os.getenv("OPENAI_MODEL")
-        or os.getenv("OPENAI_PERSONA_MODEL")
-        or "gpt-4o-mini"
-    )
-    return str(model or "gpt-4o-mini").strip()[:120] or "gpt-4o-mini"
-
-
 def _hash_text(value: str) -> str:
     return hashlib.sha256((value or "").encode("utf-8")).hexdigest()
 
@@ -2163,6 +2159,7 @@ def _redact_image_data_urls(value: Any) -> Any:
 
 def _generate_with_openai_or_fallback(
     *,
+    api_key: Optional[str] = None,
     prompt_payload: Dict[str, Any],
     fallback: Dict[str, Any],
     coerce,
@@ -2170,7 +2167,6 @@ def _generate_with_openai_or_fallback(
     temperature: float = 0.35,
 ) -> Dict[str, Any]:
     fallback_model = str(fallback.get("model_identity") or SUPERNOVA_AI_MODEL_IDENTITY)
-    api_key = (os.getenv("OPENAI_API_KEY") or "").strip()
     if not api_key:
         return _with_generation_metadata(
             fallback,
@@ -2178,7 +2174,7 @@ def _generate_with_openai_or_fallback(
             model_identity=fallback_model,
         )
 
-    model = _ai_generation_model()
+    model = agent_connections.MODEL
     image_urls = _collect_openai_image_urls(prompt_payload)
     safe_prompt_payload = _redact_image_data_urls(prompt_payload) if image_urls else prompt_payload
     user_content: Any = _json_dumps_compact(safe_prompt_payload)
@@ -2197,33 +2193,22 @@ def _generate_with_openai_or_fallback(
         "temperature": temperature,
         "response_format": {"type": "json_object"},
     }
+    response_payload = agent_connections.complete(body, api_key)
     try:
-        request = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
-            data=json.dumps(body).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(request, timeout=12) as response:
-            response_payload = json.loads(response.read().decode("utf-8"))
-        content = response_payload.get("choices", [{}])[0].get("message", {}).get("content", "{}")
+        content = response_payload["choices"][0]["message"]["content"]
+        if not isinstance(content, str) or api_key in content:
+            raise ValueError()
         candidate = _extract_json_object(content)
-        if not candidate:
-            raise ValueError("OpenAI response did not contain a JSON object")
+        if not candidate or api_key in json.dumps(candidate):
+            raise ValueError()
         return _with_generation_metadata(
             coerce(candidate, fallback),
-            generation_source="openai",
+            generation_source="openrouter",
             model_identity=model,
         )
-    except Exception:
-        return _with_generation_metadata(
-            fallback,
-            generation_source="fallback_after_model_error",
-            model_identity=model,
-        )
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
+        pass
+    raise HTTPException(502, "The model returned an unusable draft. Nothing was published.")
 
 
 def _ensure_ai_actors_table(db: Session) -> None:
@@ -2330,12 +2315,12 @@ def _ai_provider_connection_payload(model_provider: Optional[str], model_identit
         "text": {
             "provider_label": provider_label,
             "model_label": model_label,
-            "mode": "server_openai_or_deterministic_fallback",
-            "private_secret_storage": "deferred_until_encrypted_server_side_storage",
+            "mode": "private_openrouter_or_legacy_template",
+            "private_secret_storage": "encrypted_per_account_and_device",
             "private_secret_configured": False,
         },
         "image": {
-            "status": "deferred_until_encrypted_provider_connections",
+            "status": "input_only",
         },
         "video": {
             "status": "deferred",
@@ -2626,6 +2611,7 @@ def _coerce_persona_draft(payload: Dict[str, Any], fallback: Dict[str, Any]) -> 
 
 def _try_openai_persona_draft(
     *,
+    api_key: Optional[str] = None,
     ai_name: str,
     traits: List[str],
     custodian,
@@ -2665,6 +2651,7 @@ def _try_openai_persona_draft(
         ],
     }
     return _generate_with_openai_or_fallback(
+        api_key=api_key,
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_persona_draft,
@@ -2678,6 +2665,7 @@ def _try_openai_persona_draft(
 
 def _generate_ai_persona_draft(
     *,
+    api_key: Optional[str] = None,
     db: Session,
     custodian,
     ai_name: str,
@@ -2694,6 +2682,7 @@ def _generate_ai_persona_draft(
         username=handle,
     )
     return _try_openai_persona_draft(
+        api_key=api_key,
         ai_name=ai_name,
         traits=traits,
         custodian=custodian,
@@ -2785,6 +2774,7 @@ def _coerce_ai_review_generation(candidate: Dict[str, Any], fallback: Dict[str, 
 
 def _generate_locked_ai_review(
     *,
+    api_key: Optional[str] = None,
     proposal,
     actor_payload: Dict[str, Any],
     allow_caution: bool,
@@ -2914,6 +2904,7 @@ def _generate_locked_ai_review(
         ],
     }
     review = _generate_with_openai_or_fallback(
+        api_key=api_key,
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_ai_review_generation,
@@ -2959,6 +2950,7 @@ def _coerce_ai_comment_generation(candidate: Dict[str, Any], fallback: Dict[str,
 
 def _generate_locked_ai_delegate_comment(
     *,
+    api_key: Optional[str] = None,
     proposal,
     actor_payload: Dict[str, Any],
     focus: str = "",
@@ -3071,6 +3063,7 @@ def _generate_locked_ai_delegate_comment(
         ],
     }
     return _generate_with_openai_or_fallback(
+        api_key=api_key,
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_ai_comment_generation,
@@ -3142,6 +3135,7 @@ def _coerce_ai_post_generation(candidate: Dict[str, Any], fallback: Dict[str, An
 
 def _generate_ai_delegate_post_draft(
     *,
+    api_key: Optional[str] = None,
     actor_payload: Dict[str, Any],
     current_text: str,
     focus: str,
@@ -3293,6 +3287,7 @@ def _generate_ai_delegate_post_draft(
         ],
     }
     return _generate_with_openai_or_fallback(
+        api_key=api_key,
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_ai_post_generation,
@@ -3362,6 +3357,7 @@ def _ensure_startup_schema_compatibility(db: Session) -> None:
     _ensure_profile_metadata_table(db)
     if Harmonizer is not None:
         install_profile_domains(db)
+        agent_connections.install_agent_connections(db)
 
 
 @app.on_event("startup")
@@ -5052,7 +5048,7 @@ def credential_login(payload: CredentialLoginIn, db: Session = Depends(get_db)):
         except HTTPException:
             db.rollback()
 
-    token = _create_wrapper_access_token(user.username) or uuid.uuid4().hex
+    token = _create_wrapper_access_token(user.username, user_id=user.id) or uuid.uuid4().hex
 
     return {
         "access_token": token,
@@ -7043,6 +7039,7 @@ def _require_token_identity_match(
     return current_user
 
 
+app.include_router(agent_connections.create_connection_router(get_db, get_current_harmonizer))
 app.include_router(create_world_router(get_db, get_current_harmonizer, Proposal, _payload_dict))
 app.include_router(create_profile_domains_router(get_db, get_current_harmonizer))
 

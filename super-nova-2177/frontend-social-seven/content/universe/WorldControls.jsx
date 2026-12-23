@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { IoArrowForward, IoGitBranchOutline } from "react-icons/io5";
+import { IoArrowForward, IoGitBranchOutline, IoPlay } from "react-icons/io5";
 import { API_BASE_URL } from "@/utils/apiBase";
 import { authHeaders } from "@/utils/authSession";
 import "./world.css";
@@ -36,15 +36,24 @@ export function WorldLaunch({ auto = false, onExit, label = "Enter universe", ..
     <>
       <button
         type="button"
-        className="sn-enter"
+        className={props.preview && label === "Preview universe" ? "sn-preview" : "sn-enter"}
+        aria-label={label}
         onClick={(e) => {
           e.stopPropagation();
           show(true);
         }}
       >
-        <Mark />
-        {label}
-        <IoArrowForward />
+        {props.preview && label === "Preview universe" ? (
+          <>
+            <IoPlay /> Preview
+          </>
+        ) : (
+          <>
+            <Mark />
+            {label}
+            <IoArrowForward />
+          </>
+        )}
       </button>
       {open && (
         <Player
@@ -59,41 +68,57 @@ export function WorldLaunch({ auto = false, onExit, label = "Enter universe", ..
   );
 }
 
-export function WorldOptions({ value, onChange, ...post }) {
+export function WorldToggle({ value, onChange, attach = false, disabled = false }) {
   return (
-    <div className="sn-options">
-      <label>
-        <input
-          type="checkbox"
-          checked={!!value}
-          onChange={(e) => onChange(e.target.checked ? { prompt: "", allow_forks: false } : null)}
-        />
-        <Mark /> Create a universe
-      </label>
-      {value && (
-        <>
+    <label
+      className={`sn-world-toggle ${attach ? "sn-world-add" : "composer-icon-button"} ${value ? "is-on" : ""}`}
+      title={value ? "Remove universe" : "Create a universe"}
+    >
+      <input
+        type="checkbox"
+        aria-label="Create a universe"
+        disabled={disabled}
+        checked={!!value}
+        onChange={(e) => onChange(e.target.checked ? { prompt: "", allow_forks: false } : null)}
+      />
+      <Mark />
+      {attach && (value ? "Cancel" : "Add universe")}
+    </label>
+  );
+}
+
+export function WorldOptions({ value, onChange, disabled = false, ...post }) {
+  if (!value) return null;
+  return (
+    <section className="sn-options" aria-label="Universe settings">
+      <div className="sn-world-row">
+        <strong>Origami flight</strong>
+        <WorldLaunch preview label="Preview universe" world={value} {...post} />
+      </div>
+      <input
+        type="text"
+        disabled={disabled}
+        aria-label="World prompt"
+        maxLength={240}
+        value={value.prompt}
+        placeholder="Optional prompt · pink orbit, ice city…"
+        onChange={(e) => onChange({ ...value, prompt: e.target.value })}
+      />
+      <div className="sn-world-row">
+        <label title="Forks add layers and keep your original intact.">
           <input
-            type="text"
-            aria-label="World prompt"
-            maxLength={240}
-            value={value.prompt}
-            placeholder="Optional · Ice city, gold ocean, slow orbit…"
-            onChange={(e) => onChange({ ...value, prompt: e.target.value })}
+            type="checkbox"
+            aria-label="Let others fork this universe"
+            checked={value.allow_forks}
+            disabled={disabled}
+            onChange={(e) => onChange({ ...value, allow_forks: e.target.checked })}
           />
-          <p>Leave blank for an origami flight. Publishing lists this world and its prompt in Worlds.</p>
-          <label>
-            <input
-              type="checkbox"
-              checked={value.allow_forks}
-              onChange={(e) => onChange({ ...value, allow_forks: e.target.checked })}
-            />
-            Let others fork this universe
-          </label>
-          <p>This choice is permanent. Forks add layers and keep your original intact.</p>
-          <WorldLaunch preview label="Preview universe" world={value} {...post} />
-        </>
-      )}
-    </div>
+          Allow forks
+        </label>
+        <span>Public world &amp; prompt</span>
+      </div>
+      <p>Fork settings lock when published.{value.allow_forks && " Copies keep your original intact."}</p>
+    </section>
   );
 }
 
@@ -143,10 +168,10 @@ export function PostWorld({ media, id, owner, detail, ...post }) {
   }
   return (
     <div className="sn-attach">
-      <WorldOptions value={value} onChange={set} media={media} {...post} />
+      <WorldToggle value={value} onChange={set} attach disabled={busy} />
+      <WorldOptions value={value} onChange={set} disabled={busy} media={media} {...post} />
       {value && (
         <>
-          <p>This adds a public world to your existing post. Its settings are permanent.</p>
           <button type="button" disabled={busy} onClick={attach}>
             {busy ? "Publishing…" : "Publish universe"}
           </button>

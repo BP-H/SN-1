@@ -134,6 +134,24 @@ message. You can also combine it with `PLAYWRIGHT_BASE_URL` and
 - Track `ProposalCard` decomposition in `../../PROPOSAL_CARD_DECOMPOSITION_STATUS.md`.
 - Track `AssistantOrb` decomposition in `../../ASSISTANT_ORB_DECOMPOSITION_STATUS.md`.
 
-## Optional AI Route
+## Private agent connections
 
-An optional `OPENAI_API_KEY` can enable responses from the local `/api/ai` route. When it is missing, the endpoint returns a clear setup message instead of calling OpenAI.
+The generic `POST /api/ai` route is retired (410). There is no shared model credential.
+Sign in on the main site and open AI Genesis → Connect OpenRouter. Select a credit limit
+when authorizing. Generation sends the selected draft context, including image inputs,
+through OpenRouter to GPT-4.1 mini. Generating uses the connected account's credits,
+including drafts discarded before publication. Existing approval steps still apply.
+Worlds and previews use the local renderer and never request inference.
+
+The server exchanges a one-use code via PKCE. The database stores a Fernet-encrypted
+credential scoped to the account and a device digest. The random device secret stays
+in a Secure, HttpOnly, host-only cookie on the primary site for up to 90 days. Use
+Disconnect before clearing site data. Signing out clears the browser connection.
+To revoke access at the provider, remove the key from OpenRouter as well. Connect
+separately on another browser. Never log cookies, authorization headers, exchange
+bodies or provider responses. Keep the backend on HTTPS except for local development.
+
+The same-origin agent route only forwards four signed-in draft actions. Legacy
+clients without a connection header can still use deterministic offline templates.
+No provider is contacted for these templates. No creator profile, domain or public
+delegate object exposes connection status or key material.

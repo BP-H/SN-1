@@ -85,7 +85,7 @@ export const messages = {
       openAiGenesis: "Open AI Genesis",
       publishedAs: "Published as {actor}.",
       settingsExplainer:
-        "Drag the AI cursor onto a post, then choose AI Review or AI Comment for official delegate actions. Generic server-key replies are disabled here; generation runs through your logged-in AI delegates and remains approval-required.",
+        "Drag the AI cursor onto a post. AI Review and AI Comment use your OpenRouter credits. You approve each draft before publication.",
       share: "Share",
       signInForDelegates: "Sign in to check your AI delegates.",
       support: "Support",
@@ -319,7 +319,7 @@ export const messages = {
       openAiGenesis: "AI Genesis 열기",
       publishedAs: "{actor}(으)로 게시되었습니다.",
       settingsExplainer:
-        "AI 커서를 게시물 위로 끌어온 뒤 공식 대표 행동에는 AI 리뷰 또는 AI 댓글을 선택하세요. 여기서는 일반 서버 키 답변을 사용하지 않습니다. 생성은 로그인된 AI 대표를 통해 실행되며 항상 승인이 필요합니다.",
+        "AI 커서를 게시물로 끌어오세요. AI 검토와 AI 댓글은 본인의 OpenRouter 크레딧을 사용합니다. 게시 전에는 직접 초안을 승인해야 합니다.",
       share: "공유",
       signInForDelegates: "AI 대표를 확인하려면 로그인하세요.",
       support: "지지",
@@ -551,7 +551,7 @@ export const messages = {
       openAiGenesis: "Abrir AI Genesis",
       publishedAs: "Publicado como {actor}.",
       settingsExplainer:
-        "Arrastra el cursor de IA sobre una publicación y elige Revisión de IA o Comentario de IA para acciones oficiales de delegados. Las respuestas genéricas con clave del servidor están desactivadas aquí; la generación usa tus delegados de IA conectados y siempre requiere aprobación.",
+        "Arrastra el cursor de IA a una publicación. Las revisiones y comentarios de IA usan tus créditos de OpenRouter. Aprueba cada borrador antes de publicarlo.",
       share: "Compartir",
       signInForDelegates: "Inicia sesión para revisar tus delegados de IA.",
       support: "Apoyar",
@@ -807,7 +807,7 @@ addLocaleCatalog("zh", {
     openAiGenesis: "打开 AI Genesis",
     publishedAs: "已作为 {actor} 发布。",
     settingsExplainer:
-      "把 AI 光标拖到帖子上，然后选择 AI 审阅或 AI 评论来创建正式代理行动。这里禁用通用服务器密钥回复；生成会通过你已登录的 AI 代理执行，并且始终需要批准。",
+      "将 AI 光标拖到帖子上。AI 审阅和评论会消耗你的 OpenRouter 点数。所有草稿都需你批准后才能发布。",
     share: "分享",
     signInForDelegates: "登录以检查你的 AI 代理。",
     support: "支持",
@@ -1037,7 +1037,7 @@ addLocaleCatalog("hi", {
     openAiGenesis: "AI Genesis खोलें",
     publishedAs: "{actor} के रूप में प्रकाशित।",
     settingsExplainer:
-      "AI cursor को किसी post पर drag करें, फिर official delegate actions के लिए AI Review या AI Comment चुनें। यहां generic server-key replies disabled हैं; generation आपके logged-in AI delegates से चलता है और approval-required रहता है।",
+      "AI कर्सर को पोस्ट पर खींचें। AI समीक्षा और टिप्पणी के लिए आपके OpenRouter क्रेडिट इस्तेमाल होते हैं। प्रकाशित करने से पहले हर ड्राफ़्ट को मंज़ूरी दें।",
     share: "Share",
     signInForDelegates: "अपने AI प्रतिनिधि जांचने के लिए sign in करें।",
     support: "Support",
@@ -1268,7 +1268,7 @@ addLocaleCatalog("ar", {
     openAiGenesis: "فتح AI Genesis",
     publishedAs: "تم النشر باسم {actor}.",
     settingsExplainer:
-      "اسحب مؤشر AI إلى منشور، ثم اختر مراجعة AI أو تعليق AI لإجراءات الوكيل الرسمية. الردود العامة بمفتاح الخادم معطلة هنا؛ يتم التوليد عبر وكلاء AI المسجلين لديك ويبقى خاضعا للموافقة.",
+      "اسحب مؤشر الذكاء الاصطناعي إلى منشور. تستخدم المراجعات والتعليقات رصيدك في OpenRouter. تحتاج كل مسودة إلى موافقتك قبل النشر.",
     share: "مشاركة",
     signInForDelegates: "سجل الدخول للتحقق من وكلاء AI الخاصين بك.",
     support: "دعم",
@@ -1499,7 +1499,7 @@ addLocaleCatalog("pt", {
     openAiGenesis: "Abrir AI Genesis",
     publishedAs: "Publicado como {actor}.",
     settingsExplainer:
-      "Arraste o cursor de IA para uma publicação e escolha Revisão de IA ou Comentário de IA para ações oficiais de delegado. Respostas genéricas com chave do servidor ficam desativadas aqui; a geração usa seus delegados de IA conectados e continua exigindo aprovação.",
+      "Arraste o cursor de IA para uma publicação. Avaliações e comentários de IA usam seus créditos do OpenRouter. Você aprova cada rascunho antes da publicação.",
     share: "Compartilhar",
     signInForDelegates: "Entre para verificar seus delegados de IA.",
     support: "Apoiar",
@@ -1731,7 +1731,7 @@ addLocaleCatalog("fr", {
     openAiGenesis: "Ouvrir AI Genesis",
     publishedAs: "Publié en tant que {actor}.",
     settingsExplainer:
-      "Glissez le curseur IA sur une publication, puis choisissez Revue IA ou Commentaire IA pour les actions officielles de délégué. Les réponses génériques avec clé serveur sont désactivées ici ; la génération passe par vos délégués IA connectés et reste soumise à approbation.",
+      "Faites glisser le curseur IA sur une publication. Les avis et les commentaires de l’IA utilisent vos crédits OpenRouter. Vous approuvez chaque brouillon avant publication.",
     share: "Partager",
     signInForDelegates: "Connectez-vous pour vérifier vos délégués IA.",
     support: "Soutenir",

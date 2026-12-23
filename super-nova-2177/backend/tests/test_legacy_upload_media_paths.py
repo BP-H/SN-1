@@ -142,7 +142,10 @@ class LegacyUploadMediaPathTests(unittest.TestCase):
                 captured["body"] = json.loads(request.data.decode("utf-8"))
                 return FakeResponse()
 
-            backend_app.urllib.request.urlopen = fake_urlopen
+            def complete(body, key):
+                captured["body"] = body
+                return json.loads(FakeResponse().read())
+            backend_app.agent_connections.complete = complete
             Path(backend_app.uploads_dir).mkdir(parents=True, exist_ok=True)
             (Path(backend_app.uploads_dir) / "vision-source.png").write_bytes(
                 b"\\x89PNG\\r\\n\\x1a\\n" + (b"\\x00" * 64)
@@ -161,6 +164,7 @@ class LegacyUploadMediaPathTests(unittest.TestCase):
                 voting_deadline=None,
             )
             generated = backend_app._generate_locked_ai_delegate_comment(
+                api_key="fake-personal-key",
                 proposal=proposal,
                 actor_payload={
                     "display_name": "Nova Vision",
@@ -202,7 +206,7 @@ class LegacyUploadMediaPathTests(unittest.TestCase):
             },
         )
 
-        self.assertEqual(result["generation_source"], "openai")
+        self.assertEqual(result["generation_source"], "openrouter")
         self.assertIn("image", result["generated_comment"].lower())
         self.assertEqual(
             result["public_context_image_urls"],

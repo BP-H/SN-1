@@ -1,10 +1,18 @@
 import datetime
+import re
 from typing import Any, Callable, Dict, Optional, Type
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from .agent_connections import agent_key
+from fastapi import APIRouter, Request, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+
+def _check_public_label(payload):
+    for label in (payload.model_provider, payload.model_identity):
+        if re.search(r"(?i)(?:sk-|bearer |AIza|api[_-]?key[=:])", label or ""):
+            raise HTTPException(422, "Use a public model name only. Connect privately in AI Genesis.")
 
 
 def create_ai_delegates_router(
@@ -77,6 +85,7 @@ def create_ai_delegates_router(
 
     @router.post("/ai/delegates/persona-draft", summary="Generate an approval-ready AI delegate persona draft")
     def draft_ai_delegate_persona(
+        request: Request,
         payload: persona_draft_model,
         authorization: Optional[str] = Header(default=None),
         db: Session = Depends(get_db),
@@ -89,6 +98,7 @@ def create_ai_delegates_router(
         ensure_ai_actors_table(db)
         username = generate_ai_delegate_username(db, getattr(principal, "username", ""), ai_name)
         persona = generate_ai_persona_draft(
+            api_key=agent_key(db, principal, request.headers.get('x-sn-device')),
             db=db,
             custodian=principal,
             ai_name=ai_name,
@@ -114,6 +124,7 @@ def create_ai_delegates_router(
         authorization: Optional[str] = Header(default=None),
         db: Session = Depends(get_db),
     ):
+        _check_public_label(payload)
         principal = get_current_harmonizer(authorization, db)
         custodian_type = actor_custodian_type(principal)
         requested_type = (payload.ai_actor_type or "principal_delegate").strip().lower()
@@ -287,6 +298,7 @@ def create_ai_delegates_router(
         authorization: Optional[str] = Header(default=None),
         db: Session = Depends(get_db),
     ):
+        _check_public_label(payload)
         principal = get_current_harmonizer(authorization, db)
         actor_custodian_type(principal)
         row = get_ai_actor_row_by_id(db, delegate_id)

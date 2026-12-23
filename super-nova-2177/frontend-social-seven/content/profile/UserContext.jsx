@@ -696,6 +696,9 @@ export function UserProvider({ children }) {
 
   const signOut = useCallback(async () => {
     authEpochRef.current += 1;
+    fetch("/api/agent/forget", {
+      method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), keepalive: true,
+    }).catch(() => {});
     clearBackendAuthSession();
     setSession(null);
     setPasswordAuth(null);

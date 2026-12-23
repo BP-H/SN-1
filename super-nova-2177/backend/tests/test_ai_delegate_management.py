@@ -258,7 +258,7 @@ class AiDelegateManagementTests(unittest.TestCase):
         self.assertFalse(result["delegate"]["provider_connection"]["text"]["private_secret_configured"])
         self.assertEqual(
             result["delegate"]["provider_connection"]["text"]["private_secret_storage"],
-            "deferred_until_encrypted_server_side_storage",
+            "encrypted_per_account_and_device",
         )
         self.assertNotIn("api_key", json.dumps(result["delegate"]).lower())
         self.assertEqual(
@@ -455,7 +455,65 @@ class AiDelegateManagementTests(unittest.TestCase):
                 self.assertLessEqual(len(username), 32)
         self.assertRegex(username, r"^[a-z0-9][a-z0-9_-]{2,31}$")
 
-    def test_openai_generation_paths_use_server_key_and_invalid_json_falls_back(self):
+    def test_private_device_and_account_isolation_and_revocation(self):
+        probe = PROBE_PREAMBLE + textwrap.dedent(
+            """
+            import httpx
+            connections = backend_app.agent_connections
+            os.environ["OPENAI_API_KEY"] = "unused-legacy-key"
+            with backend_app.SessionLocal() as db:
+                connections.install_agent_connections(db)
+            calls = []
+            def provider(url, *, json, headers, **kwargs):
+                if url.endswith("/auth/keys"):
+                    assert not headers
+                    return httpx.Response(200, json={"key": "sk-or-v1-" + json["code"][0]*64})
+                token = headers.get("Authorization", "")
+                calls.append(token)
+                if len(calls) == 3:
+                    return httpx.Response(401, json={"error": token})
+                return httpx.Response(200, json={"choices":[{"message":{"content":'{"display_name":"Iris","generated_post":"Flying"}'}}]})
+            connections.httpx.post = provider
+            path = "/ai/connection"
+            gen = "/ai/delegates/persona-draft"
+            body = {"ai_name":"Nova","traits":["Art"]}
+            assert client.get(path).status_code == 401
+            assert client.post(gen, json=body).status_code == 401
+            assert client.post(gen, json=body, headers=alice_headers).json()["persona"]["generation_source"] == "deterministic_fallback_no_key"
+            assert not calls
+            users = []
+            for char, headers in [("a", alice_headers), ("b", bob_headers)]:
+                auth = {**headers, "X-SN-Device": char*64}
+                users.append(auth)
+                status = client.get(path, headers=auth)
+                assert "no-store" in status.headers["cache-control"]
+                assert not status.json()["connected"]
+                proof = {"code":char*8, "verifier":"v"*43, "account":status.json()["account"]}
+                assert client.post(path, json={**proof,"account":-1},headers=auth).status_code == 400
+                saved = client.post(path, json=proof, headers=auth)
+                assert saved.status_code == 200 and "sk-or-" not in saved.text
+                assert client.get(path, headers=auth).json()["connected"]
+                assert "sk-or-" not in client.get(path, headers=auth).text
+                assert client.post(gen,json=body,headers=auth).status_code == 200
+            with backend_app.SessionLocal() as db:
+                entries = db.execute(backend_app.text("SELECT * FROM agent_connections")).fetchall()
+                assert len(entries) == 2 and "sk-or-" not in str(entries) and "a"*64 not in str(entries)
+            wrong = {**bob_headers, "X-SN-Device":"a"*64}
+            assert client.post(gen,json=body,headers=wrong).status_code == 428
+            assert calls == ["Bearer sk-or-v1-" + char*64 for char in ("a","b")]
+            denied = client.post(gen,json=body,headers=users[0])
+            assert denied.status_code == 424 and "sk-or-" not in denied.text
+            assert client.delete(path,headers=users[0]).status_code == 200
+            assert not client.get(path, headers=users[0]).json()["connected"]
+            assert client.post(gen,json=body,headers=users[0]).status_code == 428
+            assert client.get(path,headers=users[1]).json()["connected"]
+            assert len(calls) == 3
+            print("AI_DELEGATE_RESULT=" + json.dumps({"ok":True}))
+            """
+        )
+        self.assertTrue(run_delegate_probe(probe)["ok"])
+
+    def test_private_generation_uses_only_linked_credits_and_fails_closed(self):
         probe = PROBE_PREAMBLE + textwrap.dedent(
             """
             os.environ["OPENAI_API_KEY"] = "test-openai-key"
@@ -487,21 +545,29 @@ class AiDelegateManagementTests(unittest.TestCase):
             ]
             call_count = {"value": 0}
 
-            class FakeResponse:
-                def __init__(self, content):
-                    self.content = content
-                def __enter__(self):
-                    return self
-                def __exit__(self, exc_type, exc, tb):
-                    return False
-                def read(self):
-                    return json.dumps({"choices": [{"message": {"content": self.content}}]}).encode("utf-8")
+            import httpx
+            connections = backend_app.agent_connections
+            linked = {**alice_headers, "X-SN-Device": "a"*64}
+            with backend_app.SessionLocal() as db:
+                connections.install_agent_connections(db)
 
-            def fake_urlopen(request, timeout=0):
+            def provider(url, *, headers, json, **kwargs):
+                assert kwargs["follow_redirects"] is False
+                if url.endswith("/auth/keys"):
+                    return httpx.Response(200, json={"key": "sk-or-v1-" + "1"*64})
+                assert url == "https://openrouter.ai/api/v1/chat/completions"
+                assert headers == {"Authorization": "Bearer sk-or-v1-" + "1"*64}
+                assert json["model"] == "openai/gpt-4.1-mini"
+                assert json["max_tokens"] <= 1400
                 call_count["value"] += 1
-                return FakeResponse(openai_contents.pop(0))
+                return httpx.Response(200, json={"choices": [{"message": {"content": openai_contents.pop(0)}}]})
 
-            backend_app.urllib.request.urlopen = fake_urlopen
+            connections.httpx.post = provider
+            account = client.get("/ai/connection", headers=linked).json()["account"]
+            response = client.post("/ai/connection", headers=linked,
+                json={"code":"private-code", "account":account, "verifier":"v"*43})
+            assert response.status_code == 200
+            alice_headers = linked
 
             persona = client.post(
                 "/ai/delegates/persona-draft",
@@ -571,24 +637,23 @@ class AiDelegateManagementTests(unittest.TestCase):
         result = run_delegate_probe(probe)
 
         self.assertEqual(result["persona_status"], 200)
-        self.assertEqual(result["persona"]["generation_source"], "openai")
-        self.assertEqual(result["persona"]["model_identity"], "mock-gpt-mini")
+        self.assertEqual(result["persona"]["generation_source"], "openrouter")
+        self.assertEqual(result["persona"]["model_identity"], "openai/gpt-4.1-mini")
         self.assertEqual(result["persona"]["display_name"], "Nova Lens")
         self.assertEqual(result["created_status"], 200)
         self.assertEqual(result["delegate"]["display_name"], "Nova Lens")
         self.assertEqual(result["review_status"], 200)
-        self.assertEqual(result["review_summary"]["generation_source"], "openai")
-        self.assertEqual(result["review_summary"]["model_identity"], "mock-gpt-mini")
+        self.assertEqual(result["review_summary"]["generation_source"], "openrouter")
+        self.assertEqual(result["review_summary"]["model_identity"], "openai/gpt-4.1-mini")
         self.assertEqual(result["review_summary"]["intended_choice"], "oppose")
         self.assertTrue(result["review_summary"]["reasoning_hash"])
         self.assertEqual(result["comment_status"], 200)
-        self.assertEqual(result["comment_summary"]["generation_source"], "openai")
-        self.assertEqual(result["comment_summary"]["model_identity"], "mock-gpt-mini")
+        self.assertEqual(result["comment_summary"]["generation_source"], "openrouter")
+        self.assertEqual(result["comment_summary"]["model_identity"], "openai/gpt-4.1-mini")
         self.assertIn("Nova Lens", result["comment_summary"]["generated_comment"])
         self.assertTrue(result["comment_summary"]["content_hash"])
-        self.assertEqual(result["invalid_persona_status"], 200)
-        self.assertEqual(result["invalid_persona"]["generation_source"], "fallback_after_model_error")
-        self.assertEqual(result["invalid_persona"]["model_identity"], "mock-gpt-mini")
+        self.assertEqual(result["invalid_persona_status"], 502)
+        self.assertIsNone(result["invalid_persona"])
         self.assertEqual(result["call_count"], 4)
 
     def test_openai_generation_helper_sends_public_and_attached_images_server_side(self):
@@ -598,21 +663,14 @@ class AiDelegateManagementTests(unittest.TestCase):
             os.environ["OPENAI_MODEL"] = "mock-gpt-mini"
             captured = {}
 
-            class FakeResponse:
-                def __enter__(self):
-                    return self
-                def __exit__(self, exc_type, exc, tb):
-                    return False
-                def read(self):
-                    return json.dumps({"choices": [{"message": {"content": json.dumps({"answer": "ok"})}}]}).encode("utf-8")
+            def fake_complete(body, key):
+                captured["body"] = body
+                return {"choices": [{"message": {"content": json.dumps({"answer": "ok"})}}]}
 
-            def fake_urlopen(request, timeout=0):
-                captured["body"] = json.loads(request.data.decode("utf-8"))
-                return FakeResponse()
-
-            backend_app.urllib.request.urlopen = fake_urlopen
+            backend_app.agent_connections.complete = fake_complete
 
             generated = backend_app._generate_with_openai_or_fallback(
+                api_key="fake-personal-key",
                 prompt_payload={
                     "proposal": {"title": "Image context proposal"},
                     "media": {"image_urls": ["https://example.test/public-image.png"]},
@@ -641,8 +699,8 @@ class AiDelegateManagementTests(unittest.TestCase):
 
         result = run_delegate_probe(probe)
 
-        self.assertEqual(result["generated"]["generation_source"], "openai")
-        self.assertEqual(result["generated"]["model_identity"], "mock-gpt-mini")
+        self.assertEqual(result["generated"]["generation_source"], "openrouter")
+        self.assertEqual(result["generated"]["model_identity"], "openai/gpt-4.1-mini")
         self.assertTrue(result["content_is_list"])
         self.assertIn("https://example.test/public-image.png", result["image_urls"])
         self.assertIn("data:image/png;base64,abc123", result["image_urls"])
@@ -957,7 +1015,7 @@ class AiDelegateManagementTests(unittest.TestCase):
         self.assertIn("supernova:post-created", assistant)
         self.assertIn("vote-recorded", assistant)
         self.assertIn("comment-posted", assistant)
-        self.assertIn("Fallback draft - backend AI key not configured", assistant_bundle)
+        self.assertIn("Legacy template · no model charge", assistant_bundle)
         self.assertIn("AiDelegateActionModal", proposal_card)
         self.assertIn('mode={aiActionModalMode}', proposal_card)
         self.assertIn("openAiActionModal", proposal_card)
@@ -1102,8 +1160,9 @@ class AiDelegateManagementTests(unittest.TestCase):
         self.assertIn("does not store browser keys", assistant_bundle)
         self.assertIn("client_keys_allowed: false", ai_route)
         self.assertNotIn("ALLOW_CLIENT_AI_KEY", ai_route)
-        self.assertIn("Provider connection", settings)
-        self.assertIn("encrypted server-side secret storage exists", settings)
+        self.assertIn("<AgentConnection", settings)
+        self.assertIn("Never paste an API key here", settings)
+        self.assertIn("Your provider key is encrypted on the server", settings)
         self.assertIn("Provider connection", ai_profile)
         self.assertIn("Manage delegate", ai_profile)
 
