@@ -180,3 +180,42 @@
   .genesis-title a { font-size: .7rem; }
   .genesis-connection button { width: 100%; }
 }
+
+/* Keep the completed decision readable while leaving room for the first post. */
+.sn-decision-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7rem;
+  padding: .72rem .8rem;
+}
+.sn-decision-result > button {
+  display: grid;
+  place-content: center;
+  gap: .15rem;
+  min-height: 3.1rem;
+  min-width: 4.55rem;
+  border-radius: .65rem;
+  background: var(--pink-soft);
+  font-size: .71rem;
+  color: var(--sn-action);
+}
+.sn-decision-result > button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.sn-decision-result strong { font-size: .78rem; color: var(--text-black); }
+@media (max-width: 365px) {
+  .sn-decision-result { gap: .4rem; padding-inline: .6rem; }
+}
+.feed-video-frame:not(:fullscreen) :is(video, iframe, button, input) {
+  scroll-margin-block: var(--header-offset) calc(var(--dock-offset) + env(safe-area-inset-bottom, 0px));
+}
+
+.composer-collapsed-bar .composer-collapsed-prompt { text-align: start; }
+.composer-collapsed-prompt > span { overflow: hidden; text-overflow: ellipsis; }
+.composer-prompt-short { display: none; }
+@media (max-width: 480px) {
+  .composer-prompt-long { display: none; }
+  .composer-prompt-short { display: block; }
+}
+@media (max-width: 350px) {
+  .composer-collapsed-bar .composer-collapsed-prompt { padding-inline: .4rem; }
+}

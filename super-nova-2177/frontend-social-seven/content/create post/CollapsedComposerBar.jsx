@@ -15,6 +15,7 @@ export default function CollapsedComposerBar({
   avatarStyle,
   defaultAvatar = "",
   prompt = "",
+  compactPrompt = "",
   onOpen,
   onMedia,
   onFile,
@@ -89,7 +90,8 @@ export default function CollapsedComposerBar({
         onClick={onOpen}
         className="composer-collapsed-prompt"
       >
-        {promptLabel}
+        <span className={compactPrompt ? "composer-prompt-long" : undefined}>{promptLabel}</span>
+        {compactPrompt && <span className="composer-prompt-short">{compactPrompt}</span>}
       </button>
 
       <div className="composer-collapsed-actions text-[var(--text-gray-light)]">

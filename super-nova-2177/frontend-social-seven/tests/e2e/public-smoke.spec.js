@@ -567,6 +567,7 @@ test("collapsed composer stays aligned on narrow mobile", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/");
 
+  await expect(page.locator(".composer-collapsed-prompt").first()).toHaveAccessibleName("Create post");
   const metrics = await page.locator(".composer-collapsed-bar").first().evaluate((bar) => {
     const prompt = bar.querySelector(".composer-collapsed-prompt").getBoundingClientRect();
     const actions = [...bar.querySelectorAll(".composer-collapsed-action, .composer-collapsed-send")]
