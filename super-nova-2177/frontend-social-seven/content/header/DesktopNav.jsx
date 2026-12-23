@@ -208,7 +208,7 @@ export default function DesktopNav() {
       <button
         type="button"
         onClick={isAuthenticated ? () => visit(router, "/profile") : requireAccount}
-        aria-label={isAuthenticated ? t("account.profileSettings") : t("account.signIn")}
+        aria-label={isAuthenticated ? t("account.profileSettings") : undefined}
         className="desktop-account-card"
       >
         <img

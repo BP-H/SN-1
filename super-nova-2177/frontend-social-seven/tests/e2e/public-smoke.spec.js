@@ -437,6 +437,8 @@ test("light post options menu keeps items flat until hover", async ({ page }) =>
 test("account create events open create mode directly", async ({ page }) => {
   await mockPublicBackend(page);
   await page.goto("/");
+  // The client-only feed mounts after the shell has registered account events.
+  await page.locator(".sn-shortcuts").waitFor({ state: "attached" });
 
   await page.evaluate(() => {
     window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "create" } }));
@@ -480,10 +482,8 @@ test("forgot password flow stays honest when email delivery is not configured", 
   });
   await page.goto("/");
 
-  await page.evaluate(() => {
-    window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "login" } }));
-  });
-
+  await page.getByRole("button", { name: "Open SuperNova menu" }).click();
+  await page.locator(".supernova-menu-drawer").getByRole("button", { name: "Sign in", exact: true }).click();
   const accountPanel = page.locator(".profile-auth-card");
   await accountPanel.getByRole("button", { name: "Forgot password?" }).click();
   await accountPanel.getByPlaceholder("Email or username").fill("reset-user@example.test");

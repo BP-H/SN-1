@@ -56,7 +56,7 @@ export function OfficialIntro({ offline, opened }) {
 
 export function Collection({ shop }) {
   return <section id="collection" className="edition-section">
-    {shop.official ? <h2>From the collection</h2> : <><p className="edition-kicker">Creator shop</p><h1>{shop.name}</h1></>}
+    {shop.official ? <h2>From the collection</h2> : <h1>{shop.name}</h1>}
     {!shop.pieces.length ? <p>Releases will appear here when the artist publishes an edition.</p> :
       <div className="edition-grid">{shop.pieces.map(piece => <Link key={piece.id} href={"/pieces/" + piece.id} className="edition-card">
         <div className="edition-card-photo"><img src={piece.image} alt={piece.alt} loading="lazy" referrerPolicy="no-referrer"/></div>
