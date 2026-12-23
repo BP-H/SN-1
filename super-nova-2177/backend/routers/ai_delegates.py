@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session
 
 
 def _check_public_label(payload):
-    for label in (payload.model_provider, payload.model_identity):
-        if re.search(r"(?i)(?:sk-|bearer |AIza|api[_-]?key[=:])", label or ""):
+    draft = getattr(payload, "persona_draft", None) or {}
+    for label in (payload.model_provider, payload.model_identity, draft.get("model_identity")):
+        if re.search(r"(?i)(?:\bsk-[a-z0-9_-]{8,}|bearer |AIza|api[_-]?key[=:])", str(label or "")):
             raise HTTPException(422, "Use a public model name only. Connect privately in AI Genesis.")
 
 

@@ -37,6 +37,7 @@ function Flight({ scene, source, video, paused, boost, skipIntro }) {
       const url = absoluteApiUrl(source);
       const trusted =
         url.startsWith("blob:") ||
+        (!video && /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(url)) ||
         new URL(url, location.href).origin === new URL(API_BASE_URL, location.href).origin;
       if (trusted)
         stop = readFrame(url, video, (grid) => {

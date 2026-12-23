@@ -472,7 +472,7 @@ class AiDelegateManagementTests(unittest.TestCase):
                 calls.append(token)
                 if len(calls) == 3:
                     return httpx.Response(401, json={"error": token})
-                return httpx.Response(200, json={"choices":[{"message":{"content":'{"display_name":"Iris","generated_post":"Flying"}'}}]})
+                return httpx.Response(200, json={"choices":[{"message":{"content":'{"display_name":"Iris","persona_summary":"Flying"}'}}]})
             connections.httpx.post = provider
             path = "/ai/connection"
             gen = "/ai/delegates/persona-draft"
@@ -541,6 +541,7 @@ class AiDelegateManagementTests(unittest.TestCase):
                     "reasoning_summary": "Comment emphasizes manual-review clarity.",
                     "reasoning_text": "Generated from science traits, review posture, and the proposal text.",
                 }),
+                json.dumps({"generated_post_body":"Signal in flight", "generated_title":"Signals"}),
                 "not json",
             ]
             call_count = {"value": 0}
@@ -612,6 +613,14 @@ class AiDelegateManagementTests(unittest.TestCase):
                 json={"username": "alice", "proposal_id": comment_target_id, "ai_actor_id": delegate["id"], "focus": "Manual review."},
                 headers=alice_headers,
             )
+            post = client.post(
+                "/connector/actions/draft-ai-delegate-post",
+                json={"username": "alice", "ai_actor_id": delegate["id"], "current_text": "Wings"},
+                headers=alice_headers,
+            )
+            assert post.status_code == 200
+            assert post.json()["summary"]["generation_source"] == "openrouter"
+            assert post.json()["summary"]["generated_post_body"] == "Signal in flight"
             invalid_persona = client.post(
                 "/ai/delegates/persona-draft",
                 json={"ai_name": "Glitch", "traits": ["Art"]},
@@ -654,7 +663,7 @@ class AiDelegateManagementTests(unittest.TestCase):
         self.assertTrue(result["comment_summary"]["content_hash"])
         self.assertEqual(result["invalid_persona_status"], 502)
         self.assertIsNone(result["invalid_persona"])
-        self.assertEqual(result["call_count"], 4)
+        self.assertEqual(result["call_count"], 5)
 
     def test_openai_generation_helper_sends_public_and_attached_images_server_side(self):
         probe = PROBE_PREAMBLE + textwrap.dedent(

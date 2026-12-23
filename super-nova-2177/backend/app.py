@@ -2160,6 +2160,7 @@ def _redact_image_data_urls(value: Any) -> Any:
 def _generate_with_openai_or_fallback(
     *,
     api_key: Optional[str] = None,
+    required_fields: tuple[str, ...] = (),
     prompt_payload: Dict[str, Any],
     fallback: Dict[str, Any],
     coerce,
@@ -2199,6 +2200,10 @@ def _generate_with_openai_or_fallback(
         if not isinstance(content, str) or api_key in content:
             raise ValueError()
         candidate = _extract_json_object(content)
+        if required_fields and not any(
+            isinstance(candidate.get(key), str) and candidate[key].strip() for key in required_fields
+        ):
+            raise ValueError()
         if not candidate or api_key in json.dumps(candidate):
             raise ValueError()
         return _with_generation_metadata(
@@ -2655,6 +2660,7 @@ def _try_openai_persona_draft(
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_persona_draft,
+        required_fields=('persona_summary', 'public_description'),
         system_prompt=(
             "Return compact JSON only for an AI delegate persona. "
             "Do not include token, payout, compensation, reward, equity, or financial-return promise language."
@@ -2908,6 +2914,7 @@ def _generate_locked_ai_review(
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_ai_review_generation,
+        required_fields=('vote_intent', 'stance'),
         system_prompt=(
             "Return compact JSON only for an approval-required AI proposal review. "
             "Required keys: vote_intent, reasoning_summary, reasoning_text."
@@ -3067,6 +3074,7 @@ def _generate_locked_ai_delegate_comment(
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_ai_comment_generation,
+        required_fields=('generated_comment', 'comment', 'body'),
         system_prompt=(
             "Return compact JSON only for an approval-required AI-authored comment draft. "
             "Required keys: generated_comment, reasoning_summary, reasoning_text."
@@ -3291,6 +3299,7 @@ def _generate_ai_delegate_post_draft(
         prompt_payload=prompt,
         fallback=fallback,
         coerce=_coerce_ai_post_generation,
+        required_fields=('generated_post_body', 'post_body', 'suggested_post_body', 'generated_body', 'body'),
         system_prompt=(
             "Return compact JSON only for an approval-required AI-authored post draft. "
             "Required keys: generated_title, generated_post_body, governance_framing, media_caption_guidance, reasoning_summary, reasoning_text."

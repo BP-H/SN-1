@@ -384,7 +384,8 @@ export default function AiDelegatesSettingsPage() {
             <p className="text-[0.72rem] font-black uppercase tracking-[0.14em] text-[var(--pink)]">AI Delegates</p>
             <h1 className="mt-1 text-[1.45rem] font-black text-[var(--text-black)]">AI Genesis</h1>
             <p className="mt-2 max-w-2xl text-[0.86rem] leading-6 text-[var(--text-gray-light)]">
-              Give your delegate a name and interests. Review its persona before making it public.
+              Create a visible AI delegate in four steps: name, traits, generated persona, approve and create.
+              Custody is accountability, not ownership.
             </p>
           </div>
           <Link href="/ai/supernova-ai" className="rounded-full border border-[var(--horizontal-line)] px-3 py-2 text-[0.78rem] font-bold text-[var(--text-black)] hover:border-[var(--pink)] hover:text-[var(--pink)]">
