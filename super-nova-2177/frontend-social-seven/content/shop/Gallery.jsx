@@ -1,37 +1,45 @@
 import { IoBagHandleOutline, IoStorefrontOutline } from "react-icons/io5";
 import Link from "next/link";
+import { Playfair_Display } from "next/font/google";
 import { availability, editionLabel } from "./catalog";
 import "./shop.css";
+
+const display = Playfair_Display({
+  subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"],
+  variable: "--edition-face", display: "swap", preload: false,
+});
 
 export function Frame({ children, shop, receipt = false, manage = false, collection = false }) {
   if (manage) return <div className="edition-shell edition-social">{children}</div>;
   if (!receipt) return (
-    <div className="edition-shell edition-social">
+    <div className={`edition-shell edition-social edition-gallery ${display.variable}`}>
       <nav aria-label="Shop navigation" className="edition-subnav">
         {collection ? <strong><IoBagHandleOutline />{shop && !shop.official ? "Creator shop" : "Shop"}</strong> :
           <Link href={shop?.path || "/shop"}><IoBagHandleOutline />{shop ? "Back to collection" : "Browse shop"}</Link>}
-        <Link href="/settings/shop" prefetch={false}><IoStorefrontOutline />My shop</Link>
+        <div className="edition-links">
+          <a href="/about">About</a>
+          <Link href="/settings/shop" prefetch={false}><IoStorefrontOutline />My shop</Link>
+        </div>
       </nav>
       <div className="edition-body">{children}</div>
-      <footer className="edition-footer"><Link href="/">SuperNova 2177</Link><Link href="/about">About the project</Link></footer>
+      <footer className="edition-footer"><Link href="/">SuperNova 2177</Link><a href="/about">About the project</a></footer>
     </div>
   );
-  return <div className="edition-shell">
+  return <div className="edition-shell edition-social edition-receipt">
     <header className="edition-nav">
-      <Link href="/" aria-label="SuperNova 2177 Home" className="edition-wordmark">superNova<span>2177</span></Link>
+      <a href="/" aria-label="SuperNova 2177 Home" className="edition-wordmark"><img src="/supernova.png" alt="" width="34" height="34" />SuperNova 2177</a>
       <nav aria-label="Shop navigation">
-        <Link href={shop?.path || "/shop"}>Collection</Link>
-        <Link href="/about">About</Link>
-        <Link href="/profile">Profile settings</Link>
+        <a href="/shop">Shop</a>
+        <a href="/about">About</a>
       </nav>
     </header>
     <div className="edition-body">{children}</div>
-    <footer className="edition-footer"><Link href="/shop">SuperNova 2177</Link><Link href="/settings/shop">Manage my shop</Link></footer>
+    <footer className="edition-footer"><a href="/shop">Back to shop</a><a href="/about#contact">Contact</a></footer>
   </div>;
 }
 
 export function MissionLinks() {
-  return <div className="edition-actions"><Link className="edition-primary" href="/about">Explore the mission</Link>
+  return <div className="edition-actions"><a className="edition-primary" href="/about">Explore the mission</a>
     <Link className="edition-outline" href="/donate">Support SuperNova</Link></div>;
 }
 
@@ -44,11 +52,11 @@ export function FieldPhoto() {
 
 export function OfficialIntro({ offline, opened }) {
   return <section className="edition-hero">
-    <div className="edition-hero-copy"><p className="edition-kicker">SuperNova 2177 / Artist editions</p>
+    <div className="edition-hero-copy"><p className="edition-kicker">SuperNova 2177 · Artist editions</p>
       <h1>Gugu in<br/><em>San Francisco.</em></h1>
       <p>A pigeon, a city, and the people who stop to meet her. Explore the photographs and objects from SuperNova’s traveling art project.</p>
       <div className="edition-actions"><Link className="edition-primary" href="/shop/gugu-in-san-francisco">Read Gugu’s story</Link>
-        <a className="edition-text-link" href={opened ? "#collection" : "/about#support"}>{opened ? "View editions" : "Support the project"}</a></div>
+        <a className="edition-outline" href={opened ? "#collection" : "/about#support"}>{opened ? "View editions" : "Support the project"}</a></div>
       {offline && <p className="edition-notice" role="status">The catalog is temporarily unavailable. Please check back for current editions.</p>}
     </div><FieldPhoto/>
   </section>;

@@ -2,6 +2,7 @@
 
 import { activeRoute, destinations, myShop, visit } from "../Destinations";
 import { leaveCreatorDomain } from "@/utils/profileAddresses.mjs";
+import { useTheme } from "@/content/useTheme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -77,7 +78,7 @@ export default function SupernovaMenu({ open, onClose }) {
       }
     };
   }, [open]);
-  const [theme, setTheme] = useState("light");
+  const [theme, applyTheme] = useTheme();
   const [languageOpen, setLanguageOpen] = useState(false);
   const avatar = isAuthenticated ? avatarDisplayUrl(userData?.avatar, defaultAvatar) : defaultAvatar;
 
@@ -100,7 +101,6 @@ export default function SupernovaMenu({ open, onClose }) {
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
-    setTheme(localStorage.getItem("supernova-theme") || "light");
     setLanguageOpen(false);
   }, [open]);
 
@@ -135,12 +135,6 @@ export default function SupernovaMenu({ open, onClose }) {
     }
     const username = userData?.name?.trim();
     go(username ? `/users/${encodeURIComponent(username)}` : "/profile");
-  };
-
-  const applyTheme = (nextTheme) => {
-    setTheme(nextTheme);
-    localStorage.setItem("supernova-theme", nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
   };
 
   const handleSignOut = async () => {

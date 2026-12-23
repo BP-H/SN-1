@@ -6,6 +6,16 @@
 <title>SuperNova 2177 — Human. AI. Organization.</title>
 <meta name="description" content="SuperNova 2177 Inc. is a nonprofit, public-interest project exploring how humans, AI systems, and organizations can coordinate more transparently online. What it is, how it works, and how to reach us.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script>
+function preferredPalette(){
+  try {
+    const saved = localStorage.getItem("supernova-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {}
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+document.documentElement.dataset.theme = preferredPalette();
+</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -22,15 +32,27 @@
   --border:#303030;
   --border-strong:#595959;
 }
+html[data-theme="light"]{
+  color-scheme:light;
+  --pink:#b31559;--pink-bright:#99124b;
+  --white:#161924;--off:#3a4353;--dim:#586073;
+  --bg:#fff;--bg2:#f6f7fb;--bg3:#fff;
+  --border:#dadde6;--border-strong:#969cab;
+}
+html[data-theme="light"] #stars{filter:invert(1);opacity:.18}
 html{scroll-behavior:smooth}
+.hero :is(.hero-eyebrow,h1,.hero-sub,.hero-actions,.hero-rule,.hero-stat-row){animation-duration:.5s;animation-delay:.08s}
 body{background:var(--bg);color:var(--white);font-family:'DM Sans',sans-serif;font-weight:300;line-height:1.7;overflow-x:hidden}
 a:focus-visible{outline:2px solid var(--pink);outline-offset:4px}
 
 canvas#stars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0.32}
 
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.25rem 2.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;background:rgba(10,10,10,0.94);border-bottom:1px solid var(--border);backdrop-filter:blur(8px)}
-.nav-logo{text-decoration:none;display:flex;align-items:center;gap:0.65rem;font-family:'Playfair Display',serif;font-size:1.1rem;letter-spacing:0.05em;color:var(--white)}
-.nav-logo::before{content:'';flex:none;width:0.48rem;height:0.48rem;border-radius:50%;background:var(--pink)}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.25rem 2.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;background:color-mix(in srgb,var(--bg) 95%,transparent);border-bottom:1px solid var(--border);backdrop-filter:blur(8px)}
+.nav-logo{text-decoration:none;display:flex;align-items:center;gap:0.65rem;font-family:'Playfair Display',serif;font-size:1.1rem;letter-spacing:0.02em;white-space:nowrap;color:var(--white)}
+.nav-logo img{width:2.25rem;height:2.25rem;border-radius:50%}
+.nav-theme{cursor:pointer;background:var(--bg2);color:var(--white);width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%}
+.nav-theme:hover,.nav-theme:focus-visible{color:var(--pink);border-color:currentColor}
+html[data-theme="light"] .nav-theme .sun,html:not([data-theme="light"]) .nav-theme .moon{display:none}
 .nav-links{display:flex;gap:2rem;align-items:center}
 .nav-links a{color:var(--off);text-decoration:none;font-size:0.85rem;letter-spacing:0.08em;text-transform:uppercase;transition:color 0.2s}
 .nav-links a:hover{color:var(--pink)}
@@ -133,7 +155,8 @@ footer a:hover{color:var(--pink)}
 }
 
 @media(min-width:769px){.hero-actions a{padding-inline:1.4rem}}
-@media(max-width:900px){
+@media(max-width:1060px){
+  .nav-links > a{display:none}
   .nav-links{gap:1rem}
 }
 @media(max-width:768px){
@@ -150,6 +173,21 @@ footer a:hover{color:var(--pink)}
   .contact-grid,.contact-source{grid-template-columns:1fr}
   .contact-card{padding:1.5rem}
 }
+@media(max-width:500px){
+  .nav-links .nav-linkedin{display:none}
+  .nav-logo{gap:.45rem}
+  .nav-links .nav-cta{font-size:.75rem;padding-inline:.6rem}
+  .hero h1{font-size:clamp(2rem,9.6vw,2.4rem);letter-spacing:-.02em}
+  .hero-sub{font-size:1rem;line-height:1.6;margin-bottom:1.65rem}
+}
+@media(max-width:370px){
+  .nav-logo img{width:1.8rem;height:1.8rem}
+  .nav-logo{letter-spacing:0}
+  .nav-actions{gap:.28rem}
+  .nav-links .nav-cta{padding-inline:.4rem}
+  .contact-email{overflow-wrap:anywhere}
+  nav:has(.nav-logo){padding-inline:.65rem;gap:.35rem}
+}
 @media(max-width:420px){
   nav{padding-inline:1rem;gap:0.75rem}
   .nav-logo{font-size:1rem}
@@ -164,7 +202,7 @@ footer a:hover{color:var(--pink)}
 <canvas id="stars"></canvas>
 
 <nav>
-  <a class="nav-logo" href="/">SuperNova 2177</a>
+  <a class="nav-logo" href="/"><img src="/supernova.png" alt="" width="36" height="36">SuperNova 2177</a>
   <div class="nav-links">
     <a href="#layers">Layers</a>
     <a href="#programs">Programs</a>
@@ -172,6 +210,10 @@ footer a:hover{color:var(--pink)}
     <a href="#faq">FAQ</a>
     <a href="#contact">Contact</a>
     <div class="nav-actions">
+      <button class="nav-theme" type="button" aria-label="Switch to light mode">
+        <svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+      </button>
       <a href="https://www.2177.tech" class="nav-cta">Open App</a>
       <a href="https://www.linkedin.com/company/supernova2177/" class="nav-linkedin" target="_blank" rel="noopener noreferrer" aria-label="SuperNova 2177 on LinkedIn" title="SuperNova 2177 on LinkedIn">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -373,12 +415,28 @@ footer a:hover{color:var(--pink)}
 
 <footer>
   <p class="footer-legal">SuperNova 2177 Inc. is a 501(c)(3) tax-exempt nonprofit (EIN 41-2571899) incorporated in New York (DOS ID 7758381). Donations are tax-deductible to the extent permitted by law. This site does not offer tokens, crypto products, investment opportunities, or ownership rights, and AI-assisted drafts do not publish automatically.</p>
-  <p>SuperNova 2177 Inc. · 501(c)(3) nonprofit · New York · <a href="https://www.2177.tech">2177.tech</a> · <a href="https://github.com/BP-H/SN-1">GitHub</a></p>
+  <p>SuperNova 2177 Inc. · 501(c)(3) nonprofit · New York · <a href="https://www.2177.tech">2177.tech</a> · <a href="https://github.com/BP-H/SN-1">GitHub</a> · <a href="https://www.linkedin.com/company/supernova2177/">LinkedIn</a></p>
 </footer>
 
 <script>
 // A direct About visit (for example, from a QR code) also counts as the welcome.
 try { window.localStorage.setItem('supernova-about-seen', '1'); } catch {}
+
+const palette = document.querySelector('.nav-theme');
+function setPalette(theme){
+  document.documentElement.dataset.theme = theme;
+  palette.setAttribute("aria-label", theme === "light" ? "Switch to dark mode" : "Switch to light mode");
+}
+setPalette(document.documentElement.dataset.theme || "dark");
+palette.addEventListener("click",()=>{
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setPalette(theme);
+  try { localStorage.setItem("supernova-theme",theme); } catch {}
+});
+function syncPalette(){ setPalette(preferredPalette()); }
+window.addEventListener("pageshow",syncPalette);
+window.addEventListener("storage",syncPalette);
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",syncPalette);
 
 const canvas = document.getElementById('stars');
 const ctx = canvas.getContext('2d');
@@ -414,13 +472,21 @@ function drawStars(){
     ctx.fillStyle=`rgba(${s.c},${s.o})`;
     ctx.fill();
   });
-  requestAnimationFrame(drawStars);
+  if (!reduced.matches && !document.hidden) animation = requestAnimationFrame(drawStars);
 }
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let animation;
+function redraw(){
+  cancelAnimationFrame(animation);
+  drawStars();
+}
 resize();
 initStars();
-drawStars();
-window.addEventListener('resize',()=>{resize();initStars()});
+redraw();
+reduced.addEventListener?.('change',redraw);
+document.addEventListener('visibilitychange',redraw);
+window.addEventListener('resize',()=>{resize();initStars();redraw()});
 
 // Intersection observer for scroll animations. Fail open: content starts
 // visible and is only hidden when the observer is confirmed working, and a

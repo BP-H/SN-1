@@ -148,6 +148,7 @@ function Genesis() {
   const [delegates, setDelegates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [disabling, setDisabling] = useState(null);
   const [draftBusy, setDraftBusy] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [modelDrafts, setModelDrafts] = useState({});
@@ -329,22 +330,11 @@ function Genesis() {
     }
   };
 
-  const toggleDelegate = async (delegate) => {
+  const toggleDelegate = async (delegate, reason = "") => {
     if (!delegate?.id || busy) return;
     const nextActive = !delegate.active;
-    let disableReason = "";
-    if (!nextActive) {
-      disableReason = window.prompt(
-        "Why are you disabling future actions for this AI delegate? This does not delete its identity or history.",
-        delegate.disable_reason || ""
-      );
-      if (disableReason === null) return;
-      disableReason = disableReason.trim();
-      if (!disableReason) {
-        setError("Add a short disable reason. Disabling prevents future actions but does not delete the AI actor.");
-        return;
-      }
-    }
+    const disableReason = reason.trim();
+    if (!nextActive && !disableReason) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -357,6 +347,7 @@ function Genesis() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload?.detail || "Unable to update AI delegate.");
+      setDisabling(null);
       setNotice(
         payload?.delegate?.active
           ? "AI delegate enabled for future drafts."
@@ -401,6 +392,7 @@ function Genesis() {
   if (loading) return <Loading />;
   function switchView(next) {
     if (view === next) return;
+    setDisabling(null);
     setChoice(next);
     setNotice("");
     setError("");
@@ -753,13 +745,36 @@ function Genesis() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => toggleDelegate(delegate)}
+                        aria-expanded={delegate.active ? disabling?.id === delegate.id : undefined}
+                        onClick={() => {
+                          if (!delegate.active) return toggleDelegate(delegate);
+                          setDisabling(disabling?.id === delegate.id ? null : { id: delegate.id, reason: "" });
+                        }}
                         disabled={busy}
                         className="rounded-full border border-[var(--horizontal-line)] px-3 py-2 text-[0.76rem] font-bold text-[var(--text-black)] disabled:opacity-60"
                       >
                         {delegate.active ? "Disable" : "Enable"}
                       </button>
                     </div>
+                    {delegate.active && disabling?.id === delegate.id && (
+                      <form className="sn-disable" onSubmit={(event) => {
+                        event.preventDefault();
+                        toggleDelegate(delegate, disabling.reason);
+                      }} onKeyDown={(event) => {
+                        if (event.key === "Escape" && !busy) setDisabling(null);
+                      }}>
+                        <label>Why are you disabling this delegate?
+                          <input required maxLength={240} autoFocus value={disabling.reason}
+                            disabled={busy} aria-describedby={`reason-${delegate.id}`}
+                            onChange={event => setDisabling({ id: delegate.id, reason: event.target.value })} />
+                        </label>
+                        <p id={`reason-${delegate.id}`}>This stops future actions. The delegate’s identity and history stay intact. The reason is recorded, so leave out private details.</p>
+                        <div className="sn-confirm-actions">
+                          <button type="button" disabled={busy} onClick={() => setDisabling(null)}>Cancel</button>
+                          <button type="submit" disabled={busy || !disabling.reason.trim()}>Disable delegate</button>
+                        </div>
+                      </form>
+                    )}
                   </article>
                 ))
               )}

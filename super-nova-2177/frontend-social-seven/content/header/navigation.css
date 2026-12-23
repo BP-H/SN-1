@@ -219,3 +219,104 @@
 @media (max-width: 350px) {
   .composer-collapsed-bar .composer-collapsed-prompt { padding-inline: .4rem; }
 }
+
+/* The same palette covers browser controls and the app's dialogs. */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+html:has(dialog.sn-dialog[open]) { overflow: hidden; }
+.sn-dialog {
+  margin: 0;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: max(1rem, env(safe-area-inset-top)) max(.8rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(.8rem, env(safe-area-inset-left));
+  background: transparent;
+  color: var(--text-black);
+  overscroll-behavior: contain;
+}
+.sn-dialog[open] { display: grid; place-items: center; grid-template-columns: minmax(0,1fr); }
+.sn-dialog::backdrop { background: rgb(4 5 12 / .68); backdrop-filter: blur(5px); }
+html[data-theme="light"] .sn-dialog::backdrop { background: rgb(20 23 36 / .4); }
+.sn-dialog > .profile-auth-card, .sn-confirm {
+  background: var(--surface-strong);
+  padding: clamp(1rem, 4vw, 1.45rem);
+  border-radius: 1.05rem;
+  border: 1px solid var(--horizontal-line);
+  box-shadow: var(--shadow);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.sn-account-dialog .profile-auth-card :is(.auth-provider-button,.auth-input,button[type="submit"]) {
+  border-radius: .7rem;
+  min-width: 0;
+  width: 100%;
+}
+.sn-account-dialog .profile-auth-card .auth-input { font-size: max(16px,.94rem); }
+.sn-account-dialog .profile-auth-card .auth-input:focus { outline: 2px solid var(--sn-action); outline-offset: 1px; }
+.sn-account-dialog .profile-auth-card .auth-muted { color: var(--text-gray-light); padding-inline: 0; }
+.sn-account-dialog .profile-auth-card button[type="submit"] { background: var(--sn-solid); box-shadow: none; }
+.sn-account-dialog button[class*="text-[var(--pink)]"] { color: var(--sn-action); min-height: 2rem; }
+.sn-account-dialog .profile-auth-card .auth-icon-button { color: var(--text-black); }
+.sn-account-dialog .auth-provider-button { min-height: 44px; height: auto; }
+.sn-dialog button:focus-visible, .sn-disable button:focus-visible { outline: 2px solid var(--sn-action); outline-offset: 2px; }
+.sn-confirm { width: min(100%, 22rem); }
+.sn-confirm h2 { font-weight: 750; font-size: 1.16rem; }
+.sn-confirm p, .sn-disable p { margin-top: .55rem; font-size: .84rem; color: var(--text-gray-light); }
+.sn-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.sn-confirm-actions button { border: 1px solid var(--horizontal-line); padding: .56rem .95rem; min-height: 2.65rem; font-size: .84rem; font-weight: 650; border-radius: .65rem; }
+.sn-confirm-actions button:last-child { background: var(--sn-solid); color: white; }
+.sn-confirm-actions button:disabled { opacity: .55; }
+.sn-disable { border-top: 1px solid var(--horizontal-line); margin-top: 1rem; padding-top: 1rem; }
+.sn-disable label { font-size: .86rem; font-weight: 600; }
+.sn-disable input {
+  margin-top: .45rem;
+  padding: .65rem;
+  border: 1px solid var(--horizontal-line);
+  background: var(--gray);
+  border-radius: .6rem;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 400;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sn-dialog[open] > * { animation: dialog-arrive .18s ease-out; }
+  @keyframes dialog-arrive { from { transform: translateY(.48rem); opacity: .65; } }
+}
+.app-shell .for-ai-page { min-height: 0; padding: 0 .45rem; background: none; }
+.app-shell :is(.for-ai-hero,.for-ai-panel) { background: var(--surface); }
+.app-shell .for-ai-kicker { color: var(--sn-action); }
+.app-shell .proposal-options-menu :is(button,a) { min-height: 2.5rem; }
+html[data-theme="light"] { background: #f7f9fd; }
+body:has(.edition-receipt) { display: flow-root; min-height: 100dvh; }
+.sn-account-dialog .profile-auth-card {
+  --inset: clamp(1rem, 4vw, 1.45rem);
+  max-height: calc(100dvh - max(1rem, env(safe-area-inset-bottom)) - max(1rem, env(safe-area-inset-top)) - 2px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+  scroll-padding-block: 5rem 1rem;
+}
+.sn-account-heading {
+  position: sticky;
+  top: calc(-1 * var(--inset));
+  z-index: 2;
+  background: var(--surface-strong);
+  padding-block: .75rem;
+  margin-top: calc(-1 * var(--inset));
+  margin-bottom: 0;
+}
+.sn-account-heading .auth-icon-button { flex-shrink: 0; }
+.sn-account-dialog .auth-input::placeholder { opacity: 1; color: var(--text-gray-light); }
+@media (max-width: 370px) {
+  .sn-account-heading img, .profile-compact-card img[alt="Avatar"] { height: 2.3rem; width: 2.3rem; }
+  .sn-account-heading, .sn-account-heading > div { gap: .45rem; }
+  .profile-compact-card .truncate { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-height: 475px) {
+  .sn-account-heading img { width: 2rem; height: 2rem; }
+  .sn-account-heading { padding-block: .4rem; }
+  .sn-account-heading .auth-muted { display: none; }
+}
+.sn-page-loading { padding: 2rem; text-align: center; color: var(--text-gray-light); }

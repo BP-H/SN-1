@@ -1,3 +1,4 @@
+import { useTheme } from "@/content/useTheme";
 import {
   FaBriefcase,
   FaGithub,
@@ -68,7 +69,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
   const [authBusy, setAuthBusy] = useState("");
   const [saveBusy, setSaveBusy] = useState(false);
   const [identityBusy, setIdentityBusy] = useState(false);
-  const [theme, setTheme] = useState("light");
+  const [theme, applyTheme] = useTheme();
   const [authOpen, setAuthOpen] = useState(false);
   const [connect, setConnect] = useState(false);
   const [passwordMode, setPasswordMode] = useState("login");
@@ -86,12 +87,6 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
 
   useEffect(() => {
     setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const savedTheme = localStorage.getItem("supernova-theme") || "light";
-    setTheme(savedTheme);
   }, []);
 
   useEffect(() => {
@@ -340,32 +335,11 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
     }
   }
 
-  function applyTheme(nextTheme) {
-    setTheme(nextTheme);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("supernova-theme", nextTheme);
-    }
-    document.documentElement.dataset.theme = nextTheme;
-  }
-
   return (
     <div
-      className={`profile-compact-card w-full rounded-[1.05rem] p-3 text-[var(--text-black)] ${
-        isAuthenticated ? "" : "cursor-pointer"
-      }`}
-      role={isAuthenticated ? undefined : "button"}
-      tabIndex={isAuthenticated ? undefined : 0}
-      onClick={() => {
-        if (!isAuthenticated) openAuth("login");
-      }}
-      onKeyDown={(event) => {
-        if (!isAuthenticated && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          openAuth("login");
-        }
-      }}
+      className="profile-compact-card w-full rounded-[1.05rem] p-3 text-[var(--text-black)]"
     >
-      <div className="flex items-center gap-3">
+      <div className="relative flex items-center gap-3">
         <div className="relative shrink-0">
           <img
             src={avatarPreview}
@@ -406,7 +380,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
             {authLoading ? "Checking account..." : isAuthenticated ? `${providerLabel} account` : "Sign in to sync across devices"}
           </p>
           {!isAuthenticated && (
-            <p className="mt-1 text-[0.68rem] font-semibold text-[var(--pink)]">
+            <p className="mt-1 text-[0.7rem] font-semibold text-[var(--sn-action)]">
               Tap to sign in or create an account.
             </p>
           )}
@@ -429,7 +403,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
               event.stopPropagation();
               openAuth("login");
             }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pink)] text-white shadow-[var(--shadow-pink)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--sn-solid)] text-white after:absolute after:inset-0 after:content-['']"
             aria-label="Sign in"
           >
             <IoLogInOutline />
@@ -472,6 +446,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
         {["dark", "light"].map((mode) => (
           <button
             key={mode}
+            aria-pressed={theme === mode}
             type="button"
             onClick={(event) => {
               event.stopPropagation();
@@ -479,7 +454,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
             }}
             className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-[0.74rem] font-semibold capitalize ${
               theme === mode
-                ? "bgPink text-white shadow-[var(--shadow-pink)]"
+                ? "bg-[var(--sn-solid)] text-white"
                 : "bgGray text-[var(--text-black)]"
             }`}
           >

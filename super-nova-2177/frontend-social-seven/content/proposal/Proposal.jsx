@@ -182,6 +182,7 @@ export default function Proposal({ activeBE, setErrorMsg, setNotify }) {
               avatarFallback={userData?.name || "SN"}
               defaultAvatar={defaultAvatar}
               prompt={t("composer.shareThoughts")}
+              compactPrompt={t("common.createPost")}
               onOpen={() => {
                 if (!isAuthenticated) {
                   requireAccount(t("composer.signInToPost"));

@@ -1750,9 +1750,10 @@ test("mobile shortcuts, keyboard drawer and guest seller sign-in share one shell
   await expect(opener).toBeFocused();
   await page.locator(".sn-creator-tools").getByRole("link", { name: "My shop" }).click();
   await page.locator(".edition-panel").getByRole("button", { name: "Sign in" }).click();
-  await expect(page.locator(".profile-auth-card")).toBeVisible();
+  await expect(page.locator("dialog[open] .profile-auth-card")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".profile-auth-card")).toHaveCount(0);
+  await expect(page.locator(".edition-panel").getByRole("button", { name: "Sign in" })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
@@ -1784,4 +1785,32 @@ test("desktop creator tools retain shop drafts across panels and focus the reque
   await expect(panel.getByLabel("Work title")).toHaveValue("Flight");
   await page.locator(".desktop-nav-list").getByRole("button", { name: "AI Genesis" }).click();
   await expect(page.getByRole("heading", { name: "AI Genesis" })).toBeVisible();
+});
+
+test("theme follows visitors from About to the shop, profile and private receipt", async ({ page }) => {
+  await mockPublicBackend(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  await page.goto("/about?utm_source=card");
+  const html = page.locator("html");
+  await page.locator(".nav-theme").click();
+  const chosen = await html.getAttribute("data-theme");
+  expect(["light", "dark"]).toContain(chosen);
+  await page.getByRole("link", { name: "Shop the collection" }).click();
+  await expect(page.locator(".edition-subnav")).toBeVisible();
+  await expect(html).toHaveAttribute("data-theme", chosen);
+  await page.goto("/profile");
+  await expect(page.locator('.profile-compact-card button[aria-pressed="true"]')).toHaveText(chosen);
+  await page.getByRole("button", { name: "Open SuperNova menu" }).click();
+  const next = chosen === "light" ? "dark" : "light";
+  await page.locator(".supernova-menu-drawer").getByRole("button", { name: new RegExp(next, "i") }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('.profile-compact-card button[aria-pressed="true"]')).toHaveText(next);
+  await page.goto("/shop/receipt/demo");
+  await expect(page.getByText("Open the private receipt link from your checkout.")).toBeVisible();
+  await expect(html).toHaveAttribute("data-theme", next);
+  await expect(page.locator(".sn-brand-link, .desktop-shell-nav")).toHaveCount(0);
+  expect(await html.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.goto("/about#support");
+  await expect(html).toHaveAttribute("data-theme", next);
 });

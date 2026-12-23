@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { IoStorefrontOutline } from "react-icons/io5";
 import { useUser } from "@/content/profile/UserContext";
 import { useEffect, useRef, useState } from "react";
 import { sellerApi } from "./sellerApi";
@@ -36,8 +37,8 @@ export default function SellerDesk() {
   if (authLoading) return <p role="status">Loading your shop…</p>;
   if (!isAuthenticated) return (
     <div className="edition-panel">
-      <h1>My shop</h1>
-      <p>Sign in to manage your editions, orders and payments.</p>
+      <h1><IoStorefrontOutline aria-hidden="true"/>My shop</h1>
+      <p className="genesis-intro">Sign in to manage your editions, orders and payments.</p>
       <div className="edition-actions">
         <button type="button" className="edition-primary" onClick={() => window.dispatchEvent(new CustomEvent("supernova:open-account", { detail: { mode: "login" } }))}>Sign in</button>
         <Link className="edition-outline" href="/shop">Browse shop</Link>
@@ -110,7 +111,7 @@ function ShopManager() {
   const locked = busy || stale;
   return <div className="edition-panel">
     <div className="edition-title">
-      <h1>My shop</h1>
+      <h1><IoStorefrontOutline aria-hidden="true"/>My shop</h1>
       {shop && <span>{shop.enabled ? "Visible on profile" : "Hidden from profile"}</span>}
       <Link href={shop?.enabled ? shop.path : "/shop"}>{shop?.enabled ? "View my shop" : "Browse shop"}</Link>
     </div>

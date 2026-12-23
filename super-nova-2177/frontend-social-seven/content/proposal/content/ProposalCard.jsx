@@ -1,5 +1,6 @@
 "use client";
 
+import Dialog from "@/content/Dialog";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -174,6 +175,7 @@ function ProposalCard({
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [ownerBusy, setOwnerBusy] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -612,7 +614,8 @@ function ProposalCard({
   };
 
   const handleDelete = async () => {
-    if (!isOwner || !window.confirm("Delete this post?")) return;
+    if (!isOwner || !confirmDelete || ownerBusy) return;
+    setConfirmDelete(false);
     setOwnerBusy(true);
     try {
       const response = await fetch(
@@ -954,6 +957,18 @@ function ProposalCard({
         isDetailPage ? "" : "hover:shadow-md"
       }`}
     >
+      {confirmDelete && isOwner && (
+        <Dialog label="Delete this post?" onDismiss={() => setConfirmDelete(false)}>
+          <section className="sn-confirm">
+            <h2>Delete this post?</h2>
+            <p>{(title || localText || "This post").slice(0, 140)}</p>
+            <div className="sn-confirm-actions">
+              <button type="button" onClick={() => setConfirmDelete(false)}>Cancel</button>
+              <button type="button" onClick={handleDelete}>Delete post</button>
+            </div>
+          </section>
+        </Dialog>
+      )}
       {/* Header: avatar, name, time, options */}
       <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <ProposalAuthorHeader
@@ -977,7 +992,11 @@ function ProposalCard({
           followingAuthor={followingAuthor}
           isOwner={isOwner}
           menuOpen={menuOpen}
-          onDelete={handleDelete}
+          onDelete={() => {
+            if (!isOwner || ownerBusy) return;
+            setMenuOpen(false);
+            setConfirmDelete(true);
+          }}
           onEdit={() => {
             setEditText(localText || "");
             setEditing(true);
