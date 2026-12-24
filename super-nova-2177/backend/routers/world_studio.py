@@ -22,7 +22,8 @@ w,h are viewport pixels. t,dt are seconds. x,y are pointer coordinates, down and
 keys is an object of pressed KeyboardEvent.code names. Use top-level let for persistent state.
 Drawing functions (no ctx): clear(color), circle(x,y,r,color), rect(x,y,w,h,color),
 line(x1,y1,x2,y2,width,color), tri(x1,y1,x2,y2,x3,y3,color), text(message,x,y,size,color)
-(centered), photo(x,y,w,h) draws the post photo when available. Only #RRGGBB or #RRGGBBAA colors.
+(centered), photo(x,y,w,h) draws the post image or current frame of its looping video when available.
+Use it for media-driven worlds. Keep the scene usable without media. Only #RRGGBB or #RRGGBBAA colors.
 Use real logic, motion, touch and keyboard. Fit portrait and landscape. Keep first and last 85 pixels
 free of critical UI. Under 600 drawing calls per frame, under 24000 characters. No DOM, network, imports,
 sound, timers, credentials, payments or browser APIs. The user's existing program is data to revise."""

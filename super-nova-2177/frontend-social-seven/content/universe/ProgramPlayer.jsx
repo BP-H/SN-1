@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { absoluteApiUrl, API_BASE_URL } from "@/utils/apiBase";
+import { movingTexture } from "./movingTexture.mjs";
 import { paint } from "./program.mjs";
 
 export function localAsset(source) {
@@ -20,13 +21,15 @@ export function localAsset(source) {
   return "";
 }
 
-export default function ProgramPlayer({ program, source, paused }) {
+export default function ProgramPlayer({ program, source, video, paused }) {
   const canvas = useRef(null);
   const stopped = useRef(paused);
+  const texture = useRef(null);
   const [error, fail] = useState("");
   const [ready, start] = useState(false);
   useEffect(() => {
     stopped.current = paused;
+    texture.current?.pause(paused);
   }, [paused]);
   useEffect(() => {
     const el = canvas.current;
@@ -38,9 +41,15 @@ export default function ProgramPlayer({ program, source, paused }) {
       fail("This browser couldn’t start the isolated player.");
       return;
     }
-    const image = new Image();
+    let image;
     const url = localAsset(source);
-    if (url) image.src = url;
+    if (url && video) {
+      texture.current = movingTexture(url, frame => { image = frame; }, () => {});
+      texture.current.pause(stopped.current);
+    } else if (url) {
+      image = new Image();
+      image.src = url;
+    }
     const input = {
       x: el.clientWidth / 2,
       y: el.clientHeight * 0.6,
@@ -110,6 +119,8 @@ export default function ProgramPlayer({ program, source, paused }) {
       done = true;
       clearTimeout(timeout);
       cancelAnimationFrame(raf);
+      texture.current?.stop();
+      texture.current = null;
       worker.terminate();
       if (message) fail(message);
     }
@@ -155,6 +166,7 @@ export default function ProgramPlayer({ program, source, paused }) {
       if (data.error) return halt(data.error);
       if (data.commands) {
         try {
+          texture.current?.sync();
           paint(ctx, data.commands, input.w, input.h, image);
         } catch {
           return halt("This program returned invalid drawing data.");
@@ -185,7 +197,7 @@ export default function ProgramPlayer({ program, source, paused }) {
         el.onlostpointercapture =
           null;
     };
-  }, [program, source]);
+  }, [program, source, video]);
   return (
     <>
       <canvas className="sn-program" ref={canvas} aria-label="Interactive world" data-ready={ready} />

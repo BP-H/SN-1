@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { IoArrowForward, IoGitBranchOutline, IoPlay } from "react-icons/io5";
 import { API_BASE_URL } from "@/utils/apiBase";
 import { authHeaders } from "@/utils/authSession";
-import { Formats, Studio, kindOf } from "./Studio";
+import { Studio, kindOf } from "./Studio";
 import "./world.css";
 
 const Player = dynamic(() => import("./WorldPlayer"), {
@@ -117,28 +117,32 @@ export function WorldToggle({ value, onChange, attach = false, disabled = false 
 
 export function WorldOptions({ value, onChange, onClip, onBusy, disabled = false, ...post }) {
   if (!value) return null;
-  const kind=kindOf(value);
-  const video=post.media?.video;
-  const uploaded=video && !/^https?:/i.test(video);
-  const invalid=(value.film && !uploaded) || (kind==="game" && !value.program.trim());
+  const kind = kindOf(value);
+  const video = post.media?.video;
+  const uploaded = !!video && !/^https?:/i.test(video);
+  const invalid = (value.film && !uploaded) || (kind === "game" && !value.program.trim());
   return (
     <section className="sn-options" aria-label="Universe settings">
       <div className="sn-world-row">
-        <strong>{kind==="flight"?"Origami flight":kind==="game"?"Game or simulation":"Cinema"}</strong>
+        <strong><Mark /> Universe</strong>
         <WorldLaunch preview disabled={invalid || disabled} label="Preview universe" world={value} {...post} />
       </div>
-      <Formats value={value} onChange={onChange} video={onClip || uploaded} disabled={disabled}/>
-      {kind!=="flight" && <Studio key={kind} value={value} onBusy={onBusy} locked={disabled}
-        onClip={uploaded?undefined:onClip} onProgram={program=>onChange({...value,program})}/>}
-      <input
-        type="text"
-        disabled={disabled}
-        aria-label="World prompt"
-        maxLength={240}
-        value={value.prompt}
-        placeholder={kind==="flight"?"Optional prompt · pink orbit, ice city…":"Public world title (optional)"}
-        onChange={(e) => onChange({ ...value, prompt: e.target.value })}
-      />
+      <label className="sn-public-field">
+        <input
+          type="text"
+          disabled={disabled}
+          aria-label="World prompt"
+          aria-description="Published with this universe"
+          maxLength={240}
+          value={value.prompt}
+          placeholder={kind === "flight" ? "Describe a world…" : "World title (optional)"}
+          onChange={(e) => onChange({ ...value, prompt: e.target.value })}
+        />
+        <span>Public</span>
+      </label>
+      {uploaded && kind === "flight" && <p>Your video moves through the origami folds.</p>}
+      <Studio value={value} onChange={onChange} video={uploaded}
+        onClip={onClip} onBusy={onBusy} locked={disabled} />
       <div className="sn-world-row">
         <label title="Forks add layers and keep your original intact.">
           <input
@@ -150,9 +154,9 @@ export function WorldOptions({ value, onChange, onClip, onBusy, disabled = false
           />
           Allow forks
         </label>
-        <span>{kind==="game"?"Public code & title":kind==="film"?"Public clip & title":"Public world & prompt"}</span>
+        {kind !== "flight" && <span>{kind === "game" ? "Public code" : "Public clip"}</span>}
       </div>
-      <p>Fork settings lock when published.{value.allow_forks && " Copies keep your original intact."}</p>
+      <p>Fork permissions lock when you publish.{value.allow_forks && " Copies keep your original intact."}</p>
     </section>
   );
 }

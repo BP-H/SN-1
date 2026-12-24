@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const obviousRuntimeErrors = /Application error|Unhandled Runtime Error|Build Error|Failed to compile|Module not found/i;
 const tinyPng = Buffer.from(
@@ -1677,6 +1678,13 @@ test("composer keeps worlds and forks independently opt-in and can preview befor
   await enabled.check();
   const forks = page.getByLabel("Let others fork this universe");
   await expect(forks).not.toBeChecked();
+  const tools = page.locator(".sn-studio-tools");
+  await expect(tools).toBeVisible();
+  expect(await tools.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return el.scrollWidth <= el.clientWidth + 1 &&
+      box.bottom <= el.closest(".sn-options").querySelector(".sn-world-row label").getBoundingClientRect().top;
+  })).toBe(true);
   await page.getByLabel("World prompt").fill("Ice city");
   await page.getByRole("button", { name: "Preview universe" }).click();
   await expect(page.getByRole("heading", { name: "Glacier" })).toBeVisible();
@@ -1992,6 +2000,8 @@ test("world studio runs editable programs locally and isolates paid generation f
   test.setTimeout(90000);
   let calls = 0;
   const sample = 'function frame({x,y,keys}) { clear(keys.ArrowRight ? "#ff8800" : "#160921"); circle(x,y,32,"#26c8d2"); }';
+  await page.route("**/api/agent/ai/world/models?kind=film", r =>
+    r.fulfill({ status: 503, json: {} }));
   await page.route("**/api/agent/ai/world/models?kind=game", r => r.fulfill({json:{
     models:[{id:"example/future",name:"Test model",input:"0.000001",output:"0.000002"},
       ...Array.from({length:9},(_,i)=>({id:"demo/"+i,name:"Older "+i}))]
@@ -2005,19 +2015,20 @@ test("world studio runs editable programs locally and isolates paid generation f
   await page.locator(".composer-prompt-short").click();
   await page.getByLabel("Create a universe", {exact:true}).check();
   const button = name => page.getByRole("button", {name,exact:true});
-  await button("Program").click();
+  await button("Edit code").click();
+  await button("Use starter").click();
   await button("Preview universe").click();
   const canvas=page.locator("canvas.sn-program");
   await expect(canvas).toHaveAttribute("data-ready","true",{timeout:15000});
   await button("Exit universe").click();
   expect(calls).toBe(0);
+  await button("Create with AI").click();
   await page.getByLabel("Find a model").fill("future");
   await expect(page.getByLabel("Generation model").locator("option")).toHaveCount(2);
-  await page.getByLabel("Generation model").selectOption("example/future");
+  await page.getByLabel("Generation model").selectOption("game:example/future");
   await page.getByLabel("Private instructions").fill("Make a comet");
   await button("Generate program").click();
   await button("Undo replacement").waitFor();
-  await page.getByText("Edit JavaScript",{exact:true}).click();
   const code=page.getByLabel("World program");
   await expect(code).toHaveValue(sample);
   await expect(page.getByLabel("World prompt")).toHaveValue("");
@@ -2040,6 +2051,79 @@ test("world studio runs editable programs locally and isolates paid generation f
   expect(calls).toBe(1);
 });
 
+test("world studio uses one model picker and folds a generated movie into both renderers", async ({ page }) => {
+  test.setTimeout(90000);
+  await seedPasswordSession(page);
+  await mockPublicBackend(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  const clip = Buffer.from(readFileSync("tests/fixtures/video.webm.base64", "utf8").trim(), "base64");
+  const requests = [];
+  await page.route("**/api/agent/ai/world/**", route => {
+    const url = new URL(route.request().url());
+    const kind = url.searchParams.get("kind");
+    requests.push(url.pathname.split("/").pop() + ":" + kind);
+    if (url.pathname.endsWith("/models"))
+      return route.fulfill({ json: { models: [{ id: "test/sample", name: "Sample", seconds: kind === "film" ? 4 : undefined }] } });
+    if (url.pathname.endsWith("/draft")) {
+      expect(route.request().postDataJSON()).toEqual({ model: "test/sample", prompt: "Moving prisms" });
+      return route.fulfill({ json: { ticket: "test-job" } });
+    }
+    expect(route.request().postDataJSON()).toEqual({ ticket: "test-job" });
+    return route.fulfill({ contentType: "video/mp4", body: clip });
+  });
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.framesDrawn = [];
+    CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
+      if (source instanceof HTMLVideoElement && source.loop && source.muted) {
+        window.movie = source;
+        window.framesDrawn.push(source.currentTime);
+      }
+      return draw.call(this, source, ...args);
+    };
+  });
+  const button = name => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.locator(".composer-prompt-short").click();
+  await page.getByLabel("Create a universe", { exact: true }).check();
+  await expect(page.getByRole("group", { name: "World type" })).toHaveCount(0);
+  await page.getByLabel("World prompt").fill("Ice city");
+  expect(requests).toEqual([]);
+  await button("Create with AI").click();
+  const picker = page.getByLabel("Generation model");
+  await expect(picker.locator("optgroup")).toHaveCount(2);
+  await picker.selectOption("film:test/sample");
+  await page.getByLabel("Private instructions").fill("Moving prisms");
+  expect(requests.sort()).toEqual(["models:film", "models:game"]);
+  await button("Generate video").click();
+  await button("Stop checking").click();
+  await button("Check video job").click();
+  const cinema = page.getByLabel("Play full screen");
+  await expect(cinema).not.toBeChecked();
+  await expect(page.getByLabel("World prompt")).toHaveValue("Ice city");
+  expect(requests.slice(2)).toEqual(["draft:film", "clip:film"]);
+  await button("Preview universe").click();
+  await expect(page.getByRole("heading", { name: "Glacier" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => new Set(window.framesDrawn).size)).toBeGreaterThan(2);
+  await button("Pause flight").click();
+  await expect.poll(() => page.evaluate(() => window.movie.paused)).toBe(true);
+  await button("Exit universe").click();
+  await expect.poll(() => page.evaluate(() => window.movie.hasAttribute("src"))).toBe(false);
+  await cinema.check();
+  await button("Preview universe").click();
+  await expect(page.locator("video.sn-film")).toBeVisible();
+  await button("Exit universe").click();
+  await cinema.uncheck();
+  await button("Edit code").click();
+  await page.getByLabel("World program").fill("function frame({w,h}) { photo(0,0,w,h); }");
+  await page.evaluate(() => { window.framesDrawn = []; });
+  await button("Preview universe").click();
+  await expect(page.locator("canvas.sn-program")).toHaveAttribute("data-ready", "true", { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => new Set(window.framesDrawn).size)).toBeGreaterThan(2);
+  await button("Exit universe").click();
+  expect(requests).toHaveLength(4);
+});
+
 test("world studio keeps private program forks separate until a deliberate publish", async ({page})=>{
   await seedPasswordSession(page);
   test.setTimeout(90000);
@@ -2058,7 +2142,8 @@ test("world studio keeps private program forks separate until a deliberate publi
   const button=name=>page.getByRole("button",{name,exact:true});
   await button("Enter universe").click();
   await button("Fork universe").click();
-  await button("Program").click();
+  await button("Edit code").click();
+  await button("Use starter").click();
   await expect(button("Publish fork")).toBeDisabled();
   await button("Try it").click();
   await expect(page.locator("canvas.sn-program")).toHaveAttribute("data-ready","true",{timeout:15000});

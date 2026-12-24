@@ -234,6 +234,13 @@ function InputFields({
     }
   }, [text, mediaType, mediaValue]);
 
+  // Full-screen playback is an attribute of this particular clip.
+  useEffect(() => {
+    if (mediaType !== "video" && world?.film) {
+      setWorld(current => current?.film ? { ...current, film: false } : current);
+    }
+  }, [mediaType, world?.film]);
+
   const handleRemoveMedia = () => {
     setMediaType("");
     setMediaValue("");
@@ -1306,7 +1313,7 @@ function InputFields({
             type="button"
             onClick={publish}
             disabled={mutation.isPending || generatingWorld || optimizingCount > 0}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pink)] font-semibold text-white shadow-[var(--shadow-pink)] transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:scale-100"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pink)] font-semibold text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)] transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:scale-100"
             aria-label={mutation.isPending ? t("composer.publishing") : optimizingCount > 0 ? "Optimizing photos" : t("composer.post")}
             title={mutation.isPending ? t("composer.publishing") : optimizingCount > 0 ? "Optimizing photos..." : t("composer.post")}
           >

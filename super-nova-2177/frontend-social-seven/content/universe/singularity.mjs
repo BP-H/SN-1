@@ -86,6 +86,18 @@ export function singularity(ctx, scene, grid, cx, cy, size, t, travel, pulse) {
     ctx.rotate(spin);
     ctx.globalAlpha = 0.8;
     ctx.drawImage(lens, -r * 3.54, -r * 3.54, 7.08 * r, 7.08 * r);
+    if (grid.refresh) {
+      // A moving ring of folded mirrors bridges the static spiral and horizon.
+      ctx.rotate(-spin * 1.6);
+      ctx.scale(r, r);
+      for (let i = 0; i < 12; i++) {
+        const reach = 2.05 + 0.26 * Math.sin(t * 1.3 + i * 2.1);
+        ctx.rotate(TAU / 12);
+        ctx.globalAlpha = i % 2 ? 0.54 : 0.82;
+        patch(ctx, grid.texture, [1, -.13], [reach, -.38], [1.3, .27], [reach + .45, .13],
+          (i % 4) / 4, .08, .25, .84);
+      }
+    }
     ctx.restore();
   }
   ctx.save();

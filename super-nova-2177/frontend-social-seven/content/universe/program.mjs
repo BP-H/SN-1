@@ -5,6 +5,8 @@ const stars = Array.from({length: 115}, () =>
   [Math.random()*2-1, Math.random()*2-1, Math.random()]);
 function frame({w,h,t,dt,x,y,keys}) {
   clear("#08081c");
+  photo(0,0,w,h);
+  rect(0,0,w,h,"#08081c9c");
   const scale = Math.min(w,h);
   px ??= w/2;
   py ??= h*.6;
@@ -55,7 +57,7 @@ export function paint(ctx, commands, width, height, image) {
     if (!Array.isArray(command) || command.length > 8) continue;
     const [op, ...args] = command;
     if (op === "photo") {
-      if (image?.naturalWidth && args.length === 4 && args.every(number)) ctx.drawImage(image, ...args);
+      if ((image?.naturalWidth ?? image?.width) && args.length === 4 && args.every(number)) ctx.drawImage(image, ...args);
       continue;
     }
     const color = args.pop();
