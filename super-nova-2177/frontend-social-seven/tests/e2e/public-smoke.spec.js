@@ -1689,6 +1689,7 @@ test("map launches a private flight and can bridge to an opted-in creator", asyn
     { id: 15, author: "syNk", host: "www.synk.church", title: "Test bridge" },
   ] }));
   await page.goto("/universe");
+  await expect(page.locator(".sn-sky header p")).toContainText("3 accounts");
   await page.getByRole("button", { name: "Enter universe" }).click();
   const player = page.getByRole("dialog", { name: "Origami universe", exact: true });
   await expect(player.locator("canvas")).toBeVisible();
@@ -1710,6 +1711,7 @@ test("universe entry follows the theme and skips the zoom for reduced motion", a
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/universe");
+  await expect(page.locator(".sn-sky header p")).toContainText("3 accounts");
   const enter = page.getByRole("button", { name: "Enter universe" });
   await expect(enter).toBeVisible();
   const controls = page.locator(".sn-demo");

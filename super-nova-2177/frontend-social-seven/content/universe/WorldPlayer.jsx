@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   IoClose,
   IoGitBranchOutline,
@@ -174,7 +174,7 @@ export default function WorldPlayer({
   const exit = useRef(onClose);
   exit.current = onClose;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = dialog.current;
     const origin = trigger.current;
     const before = document.body.style.overflow;
