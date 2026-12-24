@@ -65,6 +65,9 @@ export default function UniversePage() {
       </header>
       <SocialConstellation graph={graph.data}>
         <div className="sn-demo">
+          <button className="sn-media" aria-label="Use my media" onClick={() => upload.current.click()} title="Try a photo or video locally">
+            <IoImageOutline /><span>Use my media</span>
+          </button>
           <WorldLaunch
             key={source?.url || flight?.key || "demo"}
             world={flight ? { ...demo, prompt: flight.prompt } : demo}
@@ -78,9 +81,6 @@ export default function UniversePage() {
             author="SuperNova"
             media={source ? (source.video ? { video: source.url } : { image: source.url }) : {}}
           />
-          <button onClick={() => upload.current.click()} title="Try a photo or video locally">
-            <IoImageOutline /> Use my media
-          </button>
           <WorldDirectory />
           <input
             hidden

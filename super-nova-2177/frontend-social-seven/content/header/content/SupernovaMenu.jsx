@@ -94,7 +94,6 @@ export default function SupernovaMenu({ open, onClose }) {
     staleTime: 30_000,
   });
 
-  const orgs = useMemo(() => uniqueNodes(data?.orgs || []).slice(0, 3), [data]);
   const agents = useMemo(() => uniqueNodes(data?.agents || []).slice(0, 3), [data]);
   const metrics = data?.status?.metrics || {};
   const network = data?.network || {};
@@ -335,6 +334,9 @@ export default function SupernovaMenu({ open, onClose }) {
         </section>
 
         <div className="px-3 pb-4">
+          <button className="supernova-menu-row" type="button" onClick={() => go("/proposals?filter=company")}>
+            <span className="supernova-menu-row-icon"><IoBriefcaseOutline /></span>{t("nav.organizationPosts")}
+          </button>
           <button className="supernova-menu-row" type="button" onClick={() => go("/about")}>
             <span className="supernova-menu-row-icon"><IoInformationCircleOutline /></span>About SuperNova
           </button>
@@ -352,32 +354,6 @@ export default function SupernovaMenu({ open, onClose }) {
             <p className="mt-1 text-[1.1rem] font-black">{metrics.community_wellspring ?? 0}</p>
           </div>
         </div>
-
-        {(isLoading || orgs.length > 0) && <section className="px-5 py-4">
-          <p className="mb-3 text-[0.72rem] uppercase tracking-[0.18em] text-[var(--pink)]">Related ORGs</p>
-          <div className="space-y-2">
-            {isLoading ? (
-              <div className="load h-16 rounded-[0.9rem]" />
-            ) : (
-              orgs.map((org) => (
-                <button
-                  key={org.name}
-                  type="button"
-                  onClick={() => go("/proposals?filter=company")}
-                  className="flex w-full items-center gap-3 rounded-[0.9rem] bg-white/[0.035] p-3 text-left"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--blue)] text-white">
-                    <IoBriefcaseOutline />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.88rem] font-semibold">{org.name}</span>
-                    <span className="text-[0.72rem] text-[var(--text-gray-light)]">{org.posts || 0} protocol posts</span>
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </section>}
 
         {(isLoading || agents.length > 0) && <section className="px-5 py-4">
           <p className="mb-3 text-[0.72rem] uppercase tracking-[0.18em] text-[var(--pink)]">Callable Agents</p>

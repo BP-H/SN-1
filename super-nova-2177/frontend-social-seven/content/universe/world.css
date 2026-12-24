@@ -162,58 +162,128 @@ html[data-theme="light"] .sn-world-toggle.is-on {
   border-radius: 5px;
   margin: 6px 0;
 }
-button.sn-enter,
-.sn-sky .sn-demo button.sn-enter {
+/* Share the same silhouette and high-contrast surface on any post or map. */
+:is(.sn-postworld, .sn-demo, .sn-focus) :is(button.sn-enter, a.sn-jump) {
+  --entry-face: linear-gradient(110deg, #301b37, #141322 55%, #1c2339);
+  --entry-edge: linear-gradient(115deg, #ff729f 6%, #ffa675 25%, #bf85ff 60%, #59e8ea 94%);
+  --entry-ink: #fffaff;
+  --entry-halo: #fa419840;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  position: relative;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  min-height: 43px;
-  padding: 0 15px;
-  white-space: nowrap;
-  color: #fff;
-  background: linear-gradient(110deg, #241329, #111014 67%);
-  border: 1px solid #ff568493;
-  box-shadow:
-    inset 0 0 16px #fd2b8319,
-    0 4px 12px #1111;
+  gap: .5rem;
+  min-height: 44px;
+  width: fit-content;
+  padding: 0 .94rem 0 .72rem;
+  pointer-events: auto;
+  touch-action: manipulation;
   cursor: pointer;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background: var(--entry-face) padding-box, var(--entry-edge) border-box;
+  box-shadow: 0 3px 12px #09041938, 0 0 20px -4px var(--entry-halo);
+  color: var(--entry-ink);
+  font-size: .82rem;
+  font-weight: 660;
+  line-height: 1.1;
+  letter-spacing: -.022em;
+  white-space: nowrap;
+  text-decoration: none;
+  overflow: hidden;
 }
-button.sn-enter:hover,
-.sn-sky .sn-demo button.sn-enter:hover {
-  border-color: #fcfe78;
-  box-shadow: 0 0 22px #f42e965e;
+:root[data-theme="light"] :is(.sn-postworld,.sn-demo,.sn-focus) :is(.sn-enter,.sn-jump) {
+  --entry-face: linear-gradient(106deg, #ffedf6, #fff 55%, #e2f8ff);
+  --entry-edge: linear-gradient(114deg, #fa4c92, #b569df 51%, #22b6ce);
+  --entry-ink: #20132e;
+  --entry-halo: #a278ff52;
+}
+/* On narrow photos reserve room for the image and gallery controls. */
+@media (max-width: 480px) {
+  .sn-postworld button.sn-enter {
+    font-size: .78rem;
+    gap: 5px;
+    padding-inline: 9px 11px;
+  }
+  .sn-postworld button.sn-enter .sn-wing { width: 26px; }
+}
+@media (max-height: 550px) and (min-width: 560px) and (max-width: 820px) {
+  .sn-sky .sn-focus:has(.sn-neighbors) a.sn-jump {
+    padding-inline: .6rem;
+    gap: .35rem;
+    font-size: .75rem;
+  }
+  .sn-focus:has(.sn-neighbors) .sn-jump .sn-wing { display: none; }
 }
 .sn-sky .sn-demo button.sn-enter {
-  min-height: 46px;
-  color: #121216;
-  background: #cbff47;
-  border-color: #cbff47;
-  box-shadow: 0 0 30px #b6ff3240;
+  min-height: 52px;
+  font-size: .96rem;
+  gap: .68rem;
+  padding-inline: 1.02rem 1.24rem;
+  box-shadow: 0 0 26px var(--entry-halo), 0 5px 18px #0005;
 }
-.sn-sky .sn-demo button.sn-enter svg:first-child {
-  background: #17151f;
-  padding: 3px;
+:is(.sn-demo, .sn-postworld, .sn-focus) svg.sn-wing {
   width: 32px;
-  height: 27px;
-  border-radius: 4px;
+  height: 26px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 3px #c04c8840);
 }
-.sn-sky .sn-demo button.sn-enter:hover {
-  background: #e8ff8b;
+.sn-demo button.sn-enter .sn-wing { width: 37px; height: 30px; }
+:is(.sn-enter,.sn-jump) svg:last-child { font-size: 1rem; color: var(--sn-action); }
+.sn-sky .sn-demo > button:not(.sn-enter) {
+  border-radius: 99px;
+  min-height: 46px;
+  font-size: .83rem;
+  min-width: 146px;
+  justify-content: center;
+}
+.sn-sky .sn-focus a.sn-jump { margin-top: .65rem; }
+:is(.sn-enter, .sn-jump, .sn-demo > button):focus-visible {
+  outline: 2px solid var(--sn-action);
+  outline-offset: 4px;
 }
 .sn-load {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483646;
-  display: grid;
-  place-items: center;
-  background: #0c0815;
-  color: #f9ffba;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 620px) {
+  .sn-sky .sn-demo > button:not(.sn-enter) {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .sn-demo > button:not(.sn-enter) span { display: none; }
+  .sn-sky .sn-demo button.sn-enter { min-height: 48px; font-size: .89rem; gap: .48rem; padding-inline: .82rem 1rem; }
+}
+@media (max-width: 350px) {
+  .sn-sky .sn-demo button.sn-enter { font-size: .82rem; padding-inline: .5rem .7rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.sn-enter,.sn-jump), :is(.sn-enter,.sn-jump) svg {
+    transition: transform .25s cubic-bezier(.2,.75,.3,1);
+  }
+  :is(.sn-enter,.sn-jump):is(:hover,:focus-visible) .sn-wing {
+    transform: translateY(-2px) rotate(-10deg) scale(1.09);
+  }
+  :is(.sn-enter,.sn-jump):is(:hover,:focus-visible) svg:last-child { transform: translateX(2px); }
+  :is(.sn-enter,.sn-jump):active { transform: scale(.96); }
+  :is(.sn-enter,.sn-jump)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(113deg, transparent 32%, #ffd9f036 48%, #91e4ff24 52%, transparent 68%);
+    pointer-events: none;
+    transform: translateX(-100%);
+  }
+  .sn-enter:has(+ .sn-load)::before,
+  :is(.sn-enter,.sn-jump):is(:hover,:focus-visible)::before {
+    animation: sn-glint .82s ease-out;
+  }
+  @keyframes sn-glint { to { transform: translateX(100%); } }
 }
 dialog.sn-player {
   margin: 0;
@@ -274,12 +344,12 @@ dialog.sn-player {
   font-size: 18px;
 }
 .sn-player button.sn-solid {
-  background: #c9ff42;
-  color: #100b17;
+  background: var(--sn-solid);
+  color: var(--sn-on-solid);
   border: 0;
 }
 .sn-player button.sn-solid:hover {
-  background: #ecffad;
+  background: color-mix(in srgb, var(--sn-solid), var(--sn-on-solid) 8%);
 }
 .sn-score,
 .sn-hud,
@@ -417,13 +487,6 @@ dialog.sn-player {
   flex: 1;
 }
 @media (max-width: 540px) {
-  .sn-demo button.sn-enter,
-  .sn-sky .sn-demo button.sn-enter {
-    font-size: 12px;
-    padding: 0 9px;
-    gap: 5px;
-  }
-  .sn-demo .sn-enter svg:last-child,
   .sn-score span {
     display: none;
   }
@@ -486,11 +549,6 @@ dialog.sn-player {
     height: 32px;
   }
 }
-.sn-focus .sn-jump {
-  color: #ceff49;
-  font-size: 13px;
-  margin-top: 7px;
-}
 .sn-player .sn-bridge,
 .sn-sky .sn-demo button.sn-bridge {
   display: flex;
@@ -546,7 +604,7 @@ dialog.sn-player {
 }
 .sn-directory > small {
   display: block;
-  color: #d2ff56;
+  color: var(--sn-action);
   font:
     600 11px ui-monospace,
     monospace;
@@ -578,7 +636,7 @@ dialog.sn-player {
   border-bottom: 1px solid #ffffff26;
 }
 .sn-directory a:hover {
-  color: #ceff49;
+  color: var(--sn-action);
 }
 .sn-directory a span {
   min-width: 0;
@@ -610,21 +668,11 @@ dialog.sn-player {
   button.sn-bridge span {
     display: none;
   }
-  .sn-sky .sn-demo button.sn-bridge {
-    min-width: 40px;
-    padding: 0 8px;
-  }
   .sn-demo {
     gap: 5px;
   }
 }
 @media (max-width: 362px) {
-  .sn-sky .sn-demo button.sn-enter svg:first-child {
-    display: none;
-  }
-  .sn-demo > button svg {
-    width: 16px;
-  }
   .sn-sky footer {
     left: 7px;
     right: 7px;
@@ -672,17 +720,37 @@ dialog.sn-player {
   }
 }
 
-.sn-sky .sn-load {
+/* A live view through the rim. The opening scales with the same radius as
+   the clip in passage.mjs. No second scene, screenshots or canvas copies. */
+.sn-iris {
+  display: none;
   position: absolute;
-  inset: auto 0 calc(100% + 12px);
-  padding: .55rem;
-  border-radius: .6rem;
-  background: #0c0815c9;
-  font-size: .8rem;
+  pointer-events: none;
+  width: 300px;
+  height: 300px;
+  left: -150px;
+  top: -150px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 2px 2px #fff, inset 0 0 16px 3px #a786ffad;
+  background: conic-gradient(from 20deg, #ff5489, #ffd280, #e3fcff, #47f7e4, #9f83ff, #ff5489);
+  mask-image: radial-gradient(closest-side, transparent 73%, #0002 88%, #0009 96%, #000 99%);
+}
+:root[data-theme="light"] .sn-iris {
+  box-shadow: inset 0 0 2px 2px #fff, inset 0 0 18px 4px #fff4fa;
+  background: conic-gradient(from 20deg, #bd2372, #ffc39e, #fff, #00b8e1, #9864f3, #bd2372);
+}
+.sn-iris::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff9;
+  background: repeating-conic-gradient(transparent 0 10deg, #fff6 10.3deg, transparent 11deg 17deg);
+  border-radius: inherit;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sn-player.sn-from-atlas::backdrop {
-    animation: sn-dive-shade .86s ease-in both;
+  .sn-arriving .sn-iris { display: block; }
+  .sn-player.sn-arriving::backdrop {
+    animation: sn-dive-shade var(--entry-duration) ease-in both;
   }
   @keyframes sn-dive-shade {
     0% { background: transparent; }
@@ -733,32 +801,50 @@ dialog.sn-player {
   pointer-events: none;
   gap: .38rem;
 }
-.sn-postworld .sn-enter {
-  min-height: 44px;
-  gap: .4rem;
-  padding-inline: .7rem .9rem;
-  border-radius: 99px;
-  border: 1px solid var(--horizontal-line);
-  background: var(--surface-strong);
-  color: var(--text-black);
-  font-size: .8rem;
-  box-shadow: 0 2px 14px #08071a36;
-  pointer-events: auto;
-  transition: box-shadow .18s, border-color .18s;
-}
-.sn-postworld .sn-enter svg:first-child {
-  border-radius: 50%;
-  padding: 3px;
-  width: 28px;
-  height: 28px;
-  background: #181522;
-}
-.sn-postworld .sn-enter svg:last-child { color: var(--sn-action); }
-.sn-postworld .sn-enter:is(:hover,:focus-visible) {
-  box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 4px var(--sn-action);
-  border-color: var(--sn-action);
-}
 /* Keep the last tile's additional-photo count readable. */
 .sn-photo-grid .sn-postworld { left: .65rem; right: auto; }
 .feed-video-frame .sn-postworld { top: .65rem; bottom: auto; }
 .feed-video-frame:fullscreen .sn-postworld { display: none; }
+
+/* The artwork stays full color. The controls use the visitor’s theme. */
+.sn-hud > button,
+.sn-pilot > div > button,
+.sn-directory > button {
+  border-radius: 99px;
+  box-shadow: 0 3px 15px #09051f30;
+}
+.sn-pilot .sn-solid { padding-inline: 1rem; }
+.sn-pilot .sn-hint { border-radius: 99px; }
+.sn-layers, .sn-directory { border-radius: 20px; }
+:root[data-theme="light"] :is(.sn-layers, .sn-directory) {
+  --studio-muted: #534d62;
+  --studio-panel: #f1eff7;
+  --studio-edge: #ccc6d4;
+  --studio-accent: var(--sn-action);
+  color-scheme: light;
+  background: #fffdfbfa;
+  color: #211931;
+  border-color: #e2dce7;
+}
+:root[data-theme="light"] :is(.sn-layers, .sn-directory) :is(h2, small, b, a, select, input:not([type="checkbox"])),
+:root[data-theme="light"] .sn-layers .sn-actions a {
+  color: #211931;
+  border-color: var(--studio-edge);
+}
+:root[data-theme="light"] :is(.sn-layers, .sn-directory) :is(em, p, ol) { color: var(--studio-muted); }
+:root[data-theme="light"] :is(.sn-layers, .sn-directory) :is(select, input:not([type="checkbox"])),
+:root[data-theme="light"] .sn-layers :is(.sn-actions,.sn-picks) > :not(.sn-solid) {
+  color: #211931;
+  background: var(--studio-panel);
+  border-color: var(--studio-edge);
+}
+:root[data-theme="light"] :is(.sn-layers, .sn-directory) :is(a:hover, p[role="alert"], small) { color: var(--sn-action); }
+:root[data-theme="light"] :is(.sn-hud, .sn-pilot > div, .sn-directory) > button:not(.sn-solid,[aria-pressed="true"]) {
+  color: #211931;
+  background: #fffdfbf2;
+  border-color: #e2dce7;
+}
+:root[data-theme="light"] :is(.sn-hud, .sn-pilot > div, .sn-directory, .sn-actions, .sn-picks) > button:not(.sn-solid,[aria-pressed="true"]):hover {
+  color: var(--sn-action);
+  background: #ffe9f2;
+}

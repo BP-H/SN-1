@@ -31,44 +31,61 @@ export function arriveAtMap(sky) {
   return () => { iris.cancel(); approach?.cancel(); };
 }
 
-// The map is still live behind the modal. Magnify the actual origami bird,
-// then open a triangular aperture into the running flight. The dialog owns
-// focus immediately, including Escape during the first frame.
-export function departMap(dialog) {
-  const sky = document.querySelector(".sn-sky");
+// Keep the real post visible outside the opening. The map has a physical
+// destination of its own, the origami bird at its center.
+export function enterWorld(dialog, trigger) {
+  if (!moving()) return;
+  const sky = trigger?.closest(".sn-sky");
   const stage = sky?.querySelector(".sn-stage");
-  if (!stage || !moving()) return;
-  const rect = stage.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height * .484;
-  const radius = Math.hypot(innerWidth, innerHeight) * 1.32;
-  const triangle = (r, turn) => "polygon(" + [0, 1, 2].map(i => {
-    const a = turn + i * Math.PI * 2 / 3;
-    return `${cx + r * Math.sin(a)}px ${cy - r * Math.cos(a)}px`;
-  }).join(",") + ")";
+  const box = (stage || trigger)?.getBoundingClientRect();
+  const x = dialog.clientWidth / 2, y = dialog.clientHeight / 2;
+  const visible = box?.width && box.bottom > 0 && box.top < 2 * y;
+  const cx = visible ? box.left + box.width / 2 : x;
+  const cy = visible ? box.top + box.height * (stage ? .484 : .5) : y;
+  const radius = Math.hypot(x, y) + 4;
+  const duration = stage ? 850 : 710;
   const animations = [];
-  const animate = (node, frames, duration, easing = "linear") => {
+  function play(node, frames, easing = "linear") {
     if (node) animations.push(node.animate(frames, { duration, easing }));
-  };
-  dialog.classList.add("sn-from-atlas");
-  animate(stage, [
-    { transform: "scale(1)" },
-    { transform: "scale(2.1) rotate(4deg)", offset: .48 },
-    { transform: "scale(7.5) rotate(13deg)" },
-  ], 890, "cubic-bezier(.5,.06,.52,1)");
-  for (const node of sky.querySelectorAll("header, footer, .sn-tools, .sn-demo, .sn-focus")) {
-    animate(node, [{ opacity: 1 }, { opacity: 0, offset: .2 }, { opacity: 0 }], 890);
   }
-  animate(dialog, [
-    { clipPath: triangle(0, -.4) },
-    { clipPath: triangle(1, -.4), offset: .23 },
-    { clipPath: triangle(radius * .105, -.18), offset: .48 },
-    { clipPath: triangle(radius, 0) },
-  ], 875, "cubic-bezier(.35,.02,.46,1)");
+  if (stage) {
+    play(stage, [
+      { transform: "scale(1)" },
+      { transform: "scale(2.1) rotate(4deg)", offset: .48 },
+      { transform: "scale(6) rotate(12deg)" },
+    ], "cubic-bezier(.5,.06,.52,1)");
+    for (const node of sky.querySelectorAll("header, footer, .sn-tools, .sn-demo")) {
+      play(node, [{ opacity: 1 }, { opacity: 0, offset: .24 }, { opacity: 0 }]);
+    }
+  }
+
+  // The bright rim and the clipping circle follow the same path, even for
+  // a scrolled post near the edge of the screen or a direct world link.
+  const stops = [
+    { offset: 0, r: 0, travel: 0 },
+    { offset: .26, r: 22, travel: .08 },
+    { offset: .54, r: Math.min(x, y) * .64, travel: .68 },
+    { offset: 1, r: radius, travel: 1 },
+  ].map(({ offset, r, travel }) => ({ offset, r, px: cx + (x-cx)*travel, py: cy + (y-cy)*travel }));
+  dialog.classList.add("sn-arriving");
+  dialog.style.setProperty("--entry-duration", duration + "ms");
+  const accelerate = "cubic-bezier(.32,.12,.35,1)";
+  play(dialog, stops.map(({ offset, r, px, py }) => ({
+    offset, clipPath: `circle(${r}px at ${px}px ${py}px)`,
+  })), accelerate);
+  play(dialog.querySelector(".sn-iris"), stops.map(({ offset, r, px, py }) => ({
+    offset, opacity: offset === 1 ? 0 : 1,
+    transform: `translate(${px}px, ${py}px) scale(${r / 150})`,
+  })), accelerate);
   for (const node of dialog.querySelectorAll(".sn-hud, .sn-pilot, .sn-score, .sn-frame")) {
-    animate(node, [{ opacity: 0 }, { opacity: 0, offset: .68 }, { opacity: 1 }], 1060);
+    play(node, [{ opacity: 0 }, { opacity: 0, offset: .65 }, { opacity: 1 }]);
   }
-  return () => {
+
+  function clear() {
     animations.forEach(a => a.cancel());
-    dialog.classList.remove("sn-from-atlas");
-  };
+    dialog.classList.remove("sn-arriving");
+    dialog.style.removeProperty("--entry-duration");
+  }
+  animations.at(-1).onfinish = clear;
+  return clear;
 }

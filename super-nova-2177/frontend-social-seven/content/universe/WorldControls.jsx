@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { IoArrowForward, IoGitBranchOutline, IoPlay } from "react-icons/io5";
 import { API_BASE_URL } from "@/utils/apiBase";
@@ -13,7 +13,7 @@ const Player = dynamic(() => import("./WorldPlayer"), {
   ssr: false,
   loading: () => (
     <span role="status" className="sn-load">
-      Folding the landscape…
+      Opening universe…
     </span>
   ),
 });
@@ -31,14 +31,39 @@ export function Mark() {
   );
 }
 
+export function EntryLabel({ children, forkIcon }) {
+  return (
+    <>
+      <svg className="sn-wing" viewBox="0 0 44 32" aria-hidden="true">
+        <path fill="#ff427d" d="M0 23 18 19 24 25Z" />
+        <path fill="#fc8b51" d="M18 21 4 3 24 13 29 26Z" />
+        <path fill="#ffe568" d="M4 3 25 12 21 19Z" />
+        <path fill="#f33b95" d="M4 3 21 19 18 21Z" />
+        <path fill="#a77bff" d="M18 21 24 14 29 26Z" />
+        <path fill="#00c4d4" d="M24 13 35 4 29 26Z" />
+        <path fill="#64ffe3" d="M24 13 35 4 27 19Z" />
+        <path fill="#66a3ff" d="M27 19 37 10 29 26Z" />
+        <path fill="#ff588c" d="M37 10 44 14 36 14Z" />
+        <path fill="#fff" d="M21 19 24 13 27 19 29 26Z" />
+      </svg>
+      {children}
+      {forkIcon ? <IoGitBranchOutline aria-hidden="true" /> : <IoArrowForward aria-hidden="true" />}
+    </>
+  );
+}
+
 export function WorldLaunch({ auto = false, onExit, label = "Enter universe", disabled = false, forkIcon = false, ...props }) {
   const [open, show] = useState(auto);
+  const trigger = useRef(null);
   return (
     <>
       <button
         type="button"
         className={props.preview && label === "Preview universe" ? "sn-preview" : "sn-enter"}
         disabled={disabled}
+        ref={trigger}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         aria-label={label}
         aria-description={forkIcon ? "Open to forks" : undefined}
         title={forkIcon ? "Open to forks" : undefined}
@@ -54,16 +79,13 @@ export function WorldLaunch({ auto = false, onExit, label = "Enter universe", di
             <IoPlay /> Preview
           </>
         ) : (
-          <>
-            <Mark />
-            {label}
-            {forkIcon ? <IoGitBranchOutline aria-hidden="true" /> : <IoArrowForward aria-hidden="true" />}
-          </>
+          <EntryLabel forkIcon={forkIcon}>{label}</EntryLabel>
         )}
       </button>
       {open && (
         <Player
           {...props}
+          trigger={trigger}
           onClose={() => {
             show(false);
             onExit?.();
