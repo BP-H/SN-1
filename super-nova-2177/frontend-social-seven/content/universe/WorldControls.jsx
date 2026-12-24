@@ -21,11 +21,11 @@ const Player = dynamic(() => import("./WorldPlayer"), {
 export function Mark() {
   return (
     <svg viewBox="0 0 38 28" width="30" height="23" aria-hidden="true">
-      <path d="M1 2 20 13 15 23Z" fill="#ff417d" />
+      <path d="M1 2 20 13 15 23Z" fill="var(--pink)" />
       <path d="M6 1 26 10 20 17Z" fill="#fff451" />
       <path d="m15 23 6-8 6 3Z" fill="#fff" />
       <path d="M21 15 29 3 33 4 26 18Z" fill="#32ffd2" />
-      <path d="M33 4 38 10 31 8Z" fill="#ff5986" />
+      <path d="M33 4 38 10 31 8Z" fill="var(--pink)" />
       <path d="M1 21 14 22 9 18Z" fill="#a8ff44" />
     </svg>
   );
@@ -38,12 +38,12 @@ export function EntryLabel({ children, forkIcon }) {
         <path fill="#ff427d" d="M0 23 18 19 24 25Z" />
         <path fill="#fc8b51" d="M18 21 4 3 24 13 29 26Z" />
         <path fill="#ffe568" d="M4 3 25 12 21 19Z" />
-        <path fill="#f33b95" d="M4 3 21 19 18 21Z" />
+        <path fill="var(--pink)" d="M4 3 21 19 18 21Z" />
         <path fill="#a77bff" d="M18 21 24 14 29 26Z" />
         <path fill="#00c4d4" d="M24 13 35 4 29 26Z" />
         <path fill="#64ffe3" d="M24 13 35 4 27 19Z" />
         <path fill="#66a3ff" d="M27 19 37 10 29 26Z" />
-        <path fill="#ff588c" d="M37 10 44 14 36 14Z" />
+        <path fill="var(--pink)" d="M37 10 44 14 36 14Z" />
         <path fill="#fff" d="M21 19 24 13 27 19 29 26Z" />
       </svg>
       {children}

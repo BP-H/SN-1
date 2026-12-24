@@ -31,7 +31,7 @@ document.documentElement.dataset.theme = preferredPalette();
   /* Neutral surfaces and type, with the SuperNova pink as the only accent. */
   color-scheme:dark;
   --pink:#ff4f8f;
-  --pink-bright:#ff6fa3;
+  --on-pink:#230918;
   --white:#f5f5f5;
   --off:#c7c7c7;
   --dim:#a3a3a3;
@@ -43,11 +43,14 @@ document.documentElement.dataset.theme = preferredPalette();
 }
 html[data-theme="light"]{
   color-scheme:light;
-  --pink:#b31559;--pink-bright:#99124b;
   --white:#161924;--off:#3a4353;--dim:#586073;
   --bg:#fff;--bg2:#f6f7fb;--bg3:#fff;
   --border:#dadde6;--border-strong:#969cab;
 }
+/* Keep small type legible on white without darkening the brand color. */
+html[data-theme="light"] :is(.hero-eyebrow,.trust-label,.faq-label,.contact-label,.collection-link){color:var(--off)}
+html[data-theme="light"] :is(.hero-eyebrow,.trust-label,.faq-label,.contact-label)::before{content:"";display:inline-block;width:.58em;height:.58em;background:var(--pink);margin-right:.8em;vertical-align:.08em;transform:rotate(45deg)}
+html[data-theme="light"] .collection-link span{color:var(--pink)}
 html[data-theme="light"] #stars{filter:invert(1);opacity:.18}
 html{scroll-behavior:smooth}
 .hero :is(.hero-eyebrow,h1,.hero-sub,.hero-actions,.hero-rule,.hero-stat-row){animation-duration:.5s;animation-delay:.08s}
@@ -71,7 +74,7 @@ html[data-theme="light"] .nav-theme .sun,html:not([data-theme="light"]) .nav-the
 .nav-links .nav-social{width:44px;border-radius:50%;background:transparent;border-color:transparent}
 .nav-links .nav-social:hover:where(:not([data-touch] *)),.nav-links .nav-social:focus-visible{background:var(--bg2)}
 .nav-links .nav-cta{order:1;border-radius:99px;background:var(--white);border-color:var(--white);color:var(--bg)}
-.nav-links .nav-cta:hover:where(:not([data-touch] *)){background:var(--pink);color:var(--bg)}
+.nav-links .nav-cta:hover:where(:not([data-touch] *)){background:var(--pink);color:var(--on-pink)}
 .nav-theme{order:0;border-color:transparent;background:transparent}
 .nav-theme:hover:where(:not([data-touch] *)){background:var(--bg2)}
 .nav-logo span{display:inline}
@@ -90,8 +93,8 @@ section{position:relative;z-index:1;scroll-margin-top:5.25rem}
 .hero-sub{font-size:1.15rem;color:var(--off);max-width:620px;line-height:1.8;margin-bottom:2.5rem;opacity:0;animation:fadeUp 0.8s 0.6s forwards}
 .hero-actions a{display:grid;place-items:center;min-height:44px;text-align:center;line-height:1.28}
 .hero-actions{display:flex;gap:0.7rem;flex-wrap:wrap;opacity:0;animation:fadeUp 0.8s 0.8s forwards}
-.btn-primary{background:var(--pink);color:var(--bg);padding:0.85rem 2rem;border-radius:6px;text-decoration:none;font-weight:500;font-size:0.95rem;transition:all 0.2s;display:inline-block}
-.btn-primary:hover:where(:not([data-touch] *)){background:var(--pink-bright);transform:translateY(-1px)}
+.btn-primary{background:var(--pink);color:var(--on-pink);padding:0.85rem 2rem;border-radius:6px;text-decoration:none;font-weight:500;font-size:0.95rem;transition:all 0.2s;display:inline-block}
+.btn-primary:hover:where(:not([data-touch] *)){box-shadow:0 4px 16px #ff4f8f40;transform:translateY(-1px)}
 .btn-secondary{border:1px solid var(--border);color:var(--off);padding:0.85rem 2rem;border-radius:6px;text-decoration:none;font-size:0.95rem;transition:all 0.2s;display:inline-block}
 .btn-secondary:hover:where(:not([data-touch] *)){border-color:var(--pink);color:var(--pink)}
 

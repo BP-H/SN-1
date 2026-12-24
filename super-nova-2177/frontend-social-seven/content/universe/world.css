@@ -33,7 +33,7 @@
 .sn-layers input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: #f54188;
+  accent-color: var(--pink);
   margin: 0;
 }
 .sn-world-toggle {
@@ -67,10 +67,10 @@
 .sn-world-toggle.is-on,
 html[data-theme="light"] .sn-world-toggle.is-on {
   background: var(--surface-strong) !important;
-  border-color: #ff387d !important;
+  border-color: var(--pink) !important;
   box-shadow:
-    0 0 0 1px #ff387d,
-    0 0 14px #ff387d26 !important;
+    0 0 0 1px var(--pink),
+    0 0 14px var(--pink-soft) !important;
   color: var(--text-black);
 }
 .sn-world-add {
@@ -165,7 +165,7 @@ html[data-theme="light"] .sn-world-toggle.is-on {
 /* Share the same silhouette and high-contrast surface on any post or map. */
 :is(.sn-postworld, .sn-demo, .sn-focus) :is(button.sn-enter, a.sn-jump) {
   --entry-face: linear-gradient(110deg, #301b37, #141322 55%, #1c2339);
-  --entry-edge: linear-gradient(115deg, #ff729f 6%, #ffa675 25%, #bf85ff 60%, #59e8ea 94%);
+  --entry-edge: linear-gradient(115deg, var(--pink) 6%, #ffa675 25%, #bf85ff 60%, #59e8ea 94%);
   --entry-ink: #fffaff;
   --entry-halo: #fa419840;
   position: relative;
@@ -194,7 +194,7 @@ html[data-theme="light"] .sn-world-toggle.is-on {
 }
 :root[data-theme="light"] :is(.sn-postworld,.sn-demo,.sn-focus) :is(.sn-enter,.sn-jump) {
   --entry-face: linear-gradient(106deg, #ffedf6, #fff 55%, #e2f8ff);
-  --entry-edge: linear-gradient(114deg, #fa4c92, #b569df 51%, #22b6ce);
+  --entry-edge: linear-gradient(114deg, var(--pink), #b569df 51%, #22b6ce);
   --entry-ink: #20132e;
   --entry-halo: #a278ff52;
 }
@@ -525,10 +525,14 @@ dialog.sn-player {
   justify-content: center;
   width: 40px;
   height: 40px;
-  background: #15131d;
+  background: var(--surface-strong);
   border-radius: 50%;
-  border: 1px solid #ffffff42;
-  box-shadow: 0 5px 15px #ff248722;
+  border: 1px solid var(--horizontal-line);
+  box-shadow: 0 2px 8px var(--pink-soft);
+}
+.sn-brand-link:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
 }
 .sn-brand-link:hover svg {
   transform: translate(1px, -2px) rotate(-9deg);
@@ -732,12 +736,12 @@ dialog.sn-player {
   top: -150px;
   border-radius: 50%;
   box-shadow: inset 0 0 2px 2px #fff, inset 0 0 16px 3px #a786ffad;
-  background: conic-gradient(from 20deg, #ff5489, #ffd280, #e3fcff, #47f7e4, #9f83ff, #ff5489);
+  background: conic-gradient(from 20deg, var(--pink), #ffd280, #e3fcff, #47f7e4, #9f83ff, var(--pink));
   mask-image: radial-gradient(closest-side, transparent 73%, #0002 88%, #0009 96%, #000 99%);
 }
 :root[data-theme="light"] .sn-iris {
   box-shadow: inset 0 0 2px 2px #fff, inset 0 0 18px 4px #fff4fa;
-  background: conic-gradient(from 20deg, #bd2372, #ffc39e, #fff, #00b8e1, #9864f3, #bd2372);
+  background: conic-gradient(from 20deg, var(--pink), #ffc39e, #fff, #00b8e1, #9864f3, var(--pink));
 }
 .sn-iris::before {
   content: "";

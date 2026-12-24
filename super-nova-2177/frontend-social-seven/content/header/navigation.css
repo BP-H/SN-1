@@ -1,6 +1,4 @@
 /* A compact, named path to creator tools without adding more dock icons. */
-:root { --sn-action: #ff82b1; --sn-solid: #ff77aa; --sn-on-solid: #230918; }
-:root[data-theme="light"] { --sn-action: #ac1452; --sn-solid: #b31559; --sn-on-solid: #fff; }
 .sn-shortcuts, .sn-profile-links {
   display: flex;
   align-items: stretch;
@@ -425,7 +423,7 @@ body:has(.edition-receipt) { display: flow-root; min-height: 100dvh; }
 :root .sn-creator-tools a { min-width: 0; overflow-wrap: anywhere; }
 :root[data-theme="light"] .sn-creator-tools a:not([aria-current]),
 :root[data-theme="light"] .sn-switcher button:not([aria-pressed="true"]) { color: #464d60; }
-:root[data-theme="light"] .sn-switcher button[aria-pressed="true"] { color: #fff; background:var(--sn-solid); }
+:root[data-theme="light"] .sn-switcher button[aria-pressed="true"] { color: var(--sn-on-solid); background:var(--sn-solid); }
 :root[data-theme="light"] .sn-profile-actions .sn-creator-shop,
 :root[data-theme="light"] .sn-world-row span { color: #4b5366; }
 :root[data-theme="light"] .sn-world-row strong { color: var(--text-black); }
