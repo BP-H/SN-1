@@ -4,7 +4,6 @@ import Dialog from "@/content/Dialog";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { PostWorld } from "@/content/universe/WorldControls";
 import { useUser } from "@/content/profile/UserContext";
 import { API_BASE_URL, absoluteApiUrl } from "@/utils/apiBase";
 import {
@@ -1107,6 +1106,8 @@ function ProposalCard({
           )}
 
           <ProposalMediaBlock
+            key={id}
+            post={{ id, text: localText, author: authorName, media, detail: isDetailPage, owner: isOwner && !isDecisionProposal }}
             displayFile={displayFile}
             displayImages={displayImages}
             displayImageDimensions={displayImageDimensions}
@@ -1118,9 +1119,6 @@ function ProposalCard({
             mediaLayout={mediaLayout}
             title={title}
           />
-          {(media.world || (!isDecisionProposal && isOwner)) && (
-            <PostWorld key={id} detail={isDetailPage} id={id} text={localText} media={media} author={authorName} owner={isOwner}/>
-          )}
         </div>
 
         <ProposalActionBar

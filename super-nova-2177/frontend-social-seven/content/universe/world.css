@@ -14,7 +14,7 @@
 .sn-postworld {
   justify-content: flex-end;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: 0;
 }
 .sn-postworld small,
 .sn-options p,
@@ -66,12 +66,12 @@
 }
 .sn-world-toggle.is-on,
 html[data-theme="light"] .sn-world-toggle.is-on {
-  background: #191422 !important;
+  background: var(--surface-strong) !important;
   border-color: #ff387d !important;
   box-shadow:
     0 0 0 1px #ff387d,
     0 0 14px #ff387d26 !important;
-  color: white;
+  color: var(--text-black);
 }
 .sn-world-add {
   width: auto;
@@ -87,7 +87,7 @@ html[data-theme="light"] .sn-world-toggle.is-on {
   width: 20px;
 }
 .sn-world-add:hover {
-  color: var(--pink);
+  color: var(--sn-action);
 }
 .sn-options {
   color: var(--text-black);
@@ -109,7 +109,7 @@ html[data-theme="light"] .sn-world-toggle.is-on {
 }
 .sn-options button.sn-preview {
   gap: 5px;
-  color: var(--pink);
+  color: var(--sn-action);
   font-weight: 700;
   min-height: 34px;
   padding-inline: 5px;
@@ -157,8 +157,8 @@ html[data-theme="light"] .sn-world-toggle.is-on {
 .sn-attach > button {
   font-size: 13px;
   padding: 8px 12px;
-  background: var(--pink);
-  color: white;
+  background: var(--sn-solid);
+  color: var(--sn-on-solid);
   border-radius: 5px;
   margin: 6px 0;
 }
@@ -632,9 +632,6 @@ dialog.sn-player {
   .sn-sky header p {
     font-size: 9px;
   }
-  .sn-tools select {
-    max-width: 90px;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -725,3 +722,43 @@ dialog.sn-player {
   .sn-player .sn-score { right: calc(var(--edge) + 55px); }
   .sn-player .sn-hud div { margin-right: 42px; }
 }
+
+/* Keep the entry outside the image buttons and the carousel's swipe target. */
+.mobile-media-bleed .sn-postworld {
+  position: absolute;
+  z-index: 11;
+  inset: auto .7rem .7rem auto;
+  max-width: calc(100% - 1.4rem);
+  margin: 0;
+  pointer-events: none;
+  gap: .38rem;
+}
+.sn-postworld .sn-enter {
+  min-height: 44px;
+  gap: .4rem;
+  padding-inline: .7rem .9rem;
+  border-radius: 99px;
+  border: 1px solid var(--horizontal-line);
+  background: var(--surface-strong);
+  color: var(--text-black);
+  font-size: .8rem;
+  box-shadow: 0 2px 14px #08071a36;
+  pointer-events: auto;
+  transition: box-shadow .18s, border-color .18s;
+}
+.sn-postworld .sn-enter svg:first-child {
+  border-radius: 50%;
+  padding: 3px;
+  width: 28px;
+  height: 28px;
+  background: #181522;
+}
+.sn-postworld .sn-enter svg:last-child { color: var(--sn-action); }
+.sn-postworld .sn-enter:is(:hover,:focus-visible) {
+  box-shadow: 0 0 0 2px var(--surface-strong), 0 0 0 4px var(--sn-action);
+  border-color: var(--sn-action);
+}
+/* Keep the last tile's additional-photo count readable. */
+.sn-photo-grid .sn-postworld { left: .65rem; right: auto; }
+.feed-video-frame .sn-postworld { top: .65rem; bottom: auto; }
+.feed-video-frame:fullscreen .sn-postworld { display: none; }

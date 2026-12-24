@@ -8,7 +8,7 @@ import { loadYouTubePlayerApi } from "@/utils/youtubePlayer";
 
 const PLAY_EVENT = "supernova:video-play";
 
-export default function FeedVideoPlayer({ source, src, title = "Video" }) {
+export default function FeedVideoPlayer({ source, src, title = "Video", entry }) {
   const id = useId();
   const frameRef = useRef(null);
   const videoRef = useRef(null);
@@ -205,6 +205,7 @@ export default function FeedVideoPlayer({ source, src, title = "Video" }) {
             onError={() => setFailed(true)}
           />
         )}
+        {entry}
       </div>
       {youtubeId && failed && <p role="status" className="bg-black px-3 py-2 text-xs text-white">This video cannot play here. <a href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer" className="underline">Open on YouTube</a></p>}
       {!youtubeId && failed && <p role="status" className="bg-black px-3 py-2 text-xs text-white">Unable to play this video. <a href={src} target="_blank" rel="noopener noreferrer" className="underline">Open video</a></p>}

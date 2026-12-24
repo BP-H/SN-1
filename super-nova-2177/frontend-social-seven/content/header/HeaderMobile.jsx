@@ -208,7 +208,7 @@ export default function HeaderMobile() {
                       event.stopPropagation();
                       item.onClick();
                     }}
-                    className="mobile-nav-primary mx-auto flex h-12 w-12 translate-y-0 items-center justify-center self-center rounded-full bg-[var(--pink)] text-white shadow-[var(--shadow-pink)]"
+                    className="mobile-nav-primary mx-auto flex h-12 w-12 translate-y-0 items-center justify-center self-center rounded-full bg-[var(--sn-solid)] text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]"
                   >
                     <Icon className="text-[1.55rem]" />
                   </button>
@@ -230,11 +230,11 @@ export default function HeaderMobile() {
                 >
                   <Icon
                     className={`text-[1.34rem] ${
-                      active ? "text-[var(--pink)]" : "text-[var(--text-gray-light)]"
+                      active ? "text-[var(--sn-action)]" : "text-[var(--text-gray-light)]"
                     }`}
                   />
                   {item.key === "messages" && unreadCount > 0 && (
-                    <span className="nav-badge-pop absolute right-[30%] top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pink)] px-1 text-[0.56rem] font-bold tabular-nums text-white shadow-[var(--shadow-pink)]">
+                    <span className="nav-badge-pop absolute right-[30%] top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sn-solid)] px-1 text-[0.56rem] font-bold tabular-nums text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]">
                       {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                   )}
@@ -243,7 +243,7 @@ export default function HeaderMobile() {
                   )}
                   <span
                     className={`mobile-nav-label text-center text-[0.64rem] ${
-                      active ? "font-semibold text-[var(--pink)]" : "text-[var(--text-gray-light)]"
+                      active ? "font-semibold text-[var(--sn-action)]" : "text-[var(--text-gray-light)]"
                     }`}
                   >
                     {item.label}

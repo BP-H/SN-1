@@ -1,6 +1,7 @@
 "use client";
 
 import { rememberMapEntry } from "@/content/universe/passage.mjs";
+import { normalizeSpeciesKey, speciesAccentColor } from "@/utils/species";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IoBagHandleOutline, IoPlanetOutline, IoSparklesOutline, IoSettingsOutline, IoStorefrontOutline } from "react-icons/io5";
@@ -33,11 +34,18 @@ export function visit(router, path, event) {
   router.push(path);
 }
 
+export function AccountType({ species }) {
+  const { t } = useI18n();
+  const key = normalizeSpeciesKey(species);
+  const name = key === "ai" ? "AI" : t(key === "company" ? "account.org" : "account.human");
+  return <span className="sn-account-type" style={{ "--type-color": speciesAccentColor(key) }}>{name}</span>;
+}
+
 export function FeedShortcuts() {
   const { t } = useI18n();
   return (
     <nav className="sn-shortcuts" aria-label={t("common.menu")}>
-      {destinations.map(({ key, icon: Icon, path }) => (
+      {destinations.filter(item => item.key !== "shop").map(({ key, icon: Icon, path }) => (
         <Link key={key} href={path} prefetch={false} onClick={key === "worlds" ? rememberMapEntry : undefined}>
           <Icon aria-hidden="true" />{t("nav." + key)}
         </Link>

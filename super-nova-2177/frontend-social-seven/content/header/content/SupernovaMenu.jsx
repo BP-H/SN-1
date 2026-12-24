@@ -1,6 +1,6 @@
 "use client";
 
-import { activeRoute, destinations, myShop, visit } from "../Destinations";
+import { AccountType, activeRoute, destinations, myShop, visit } from "../Destinations";
 import { leaveCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useTheme } from "@/content/useTheme";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -178,7 +178,7 @@ export default function SupernovaMenu({ open, onClose }) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top,0px))]">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <img
               src={avatar}
               alt=""
@@ -187,9 +187,10 @@ export default function SupernovaMenu({ open, onClose }) {
               }}
               className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-white/10"
             />
-            <h2 className="truncate text-[1.03rem] font-black">
-              {isAuthenticated ? userData?.name : "SuperNova 2177"}
-            </h2>
+            <div className="min-w-0">
+              <h2 className="truncate text-[1.03rem] font-black">{isAuthenticated ? userData?.name : "SuperNova 2177"}</h2>
+              {isAuthenticated && <AccountType species={userData?.species} />}
+            </div>
           </div>
           <button
             type="button"

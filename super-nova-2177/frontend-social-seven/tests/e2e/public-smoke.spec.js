@@ -703,6 +703,7 @@ test("supernova menu exposes account and theme controls safely", async ({ page }
   await page.getByRole("button", { name: "Open SuperNova menu" }).click();
   const menu = page.locator(".supernova-menu-drawer");
   await expect(menu.getByText("Account")).toBeVisible();
+  await expect(menu.locator(".sn-account-type")).toHaveText("Human");
   await expect(menu.getByRole("button", { name: /View my profile/ })).toBeVisible();
   await expect(menu.getByRole("button", { name: /Profile settings/ })).toBeVisible();
   await expect(menu.getByRole("button", { name: /Sign out/ })).toBeVisible();
@@ -1737,12 +1738,17 @@ test("mobile shortcuts, keyboard drawer and guest seller sign-in share one shell
   await page.goto("/");
   const quick = page.locator(".sn-shortcuts");
   await expect(quick.getByRole("link", { name: "Worlds" })).toHaveAttribute("href", "/universe");
-  await expect(quick.getByRole("link", { name: "Shop" })).toHaveAttribute("href", "/shop");
+  const decision = page.locator(".sn-system-decision");
+  await expect(decision.locator("#system-question")).toHaveText(/.+/);
+  await expect(decision.locator(".sn-vote-track")).toBeVisible();
+  expect((await decision.boundingBox()).y).toBeLessThan((await quick.boundingBox()).y);
+  await expect(quick.getByRole("link", { name: "Shop" })).toHaveCount(0);
   await quick.getByRole("link", { name: "AI Genesis" }).click();
   await expect(page.getByRole("heading", { name: "AI Genesis" })).toBeVisible();
   const opener = page.getByRole("button", { name: "Open SuperNova menu" });
   await opener.click();
   const drawer = page.locator(".supernova-menu-drawer");
+  await expect(drawer.getByRole("button", { name: "Shop", exact: true })).toBeVisible();
   await expect(drawer.getByRole("button", { name: "AI Genesis" })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Shift+Tab");
   await expect(drawer.locator("button").last()).toBeFocused();
@@ -1793,6 +1799,15 @@ test("theme follows visitors from About to the shop, profile and private receipt
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.goto("/about?utm_source=card");
   const html = page.locator("html");
+  for (const width of [320, 375, 430, 768, 1130, 1440]) {
+    await page.setViewportSize({width, height: 780});
+    for (const selector of [".nav-github", ".nav-linkedin", ".nav-theme", ".nav-cta"]) {
+      const action = page.locator(selector);
+      await expect(action).toBeVisible();
+      expect(await action.evaluate(el => el.getBoundingClientRect().right <= innerWidth)).toBeTruthy();
+    }
+  }
+  await page.setViewportSize({width: 320, height: 720});
   await page.locator(".nav-theme").click();
   const chosen = await html.getAttribute("data-theme");
   expect(["light", "dark"]).toContain(chosen);
@@ -1813,4 +1828,91 @@ test("theme follows visitors from About to the shop, profile and private receipt
   expect(await html.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(320);
   await page.goto("/about#support");
   await expect(html).toHaveAttribute("data-theme", next);
+});
+
+test("the photo portal follows gallery selection and keeps image viewing independent", async ({ page }) => {
+  const images = [1, 2, 3, 4].map(n => `/uploads/smoke-image-${n}.png`);
+  const post = {
+    id: 337, title: "Paper birds", text: "A shared world", userName: "River",
+    userInitials: "RI", author_type: "human", time: "2026-12-01T09:00:00Z",
+    media: { world: { prompt: "Gold ocean", allow_forks: true }, images },
+    comments: [], likes: [], dislikes: [],
+  };
+  await mockPublicBackend(page, [post]);
+  await page.setViewportSize({width: 360, height: 780});
+  await page.goto("/");
+  const card = page.locator("[data-proposal-card]").first();
+  const enter = card.getByRole("button", { name: "Enter universe" });
+  await expect(enter).toHaveCount(1);
+  await expect(card.locator(".mobile-media-bleed .sn-enter")).toBeVisible();
+  await card.getByRole("button", {name:"Next image"}).click();
+  await expect(card.getByText("2/4")).toBeVisible();
+  await enter.click();
+  const flight = page.locator("dialog.sn-player");
+  await expect(flight.getByRole("button",{name:"Next image"})).toHaveText("2/4");
+  await expect(page.locator(".media-lightbox-card")).toHaveCount(0);
+  await flight.getByRole("button",{name:"Exit universe"}).click();
+  await expect(flight).toHaveCount(0);
+  await card.getByRole("button",{name:"Open image 2"}).click();
+  await expect(page.locator(".media-lightbox-card")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".media-lightbox-card")).toHaveCount(0);
+  for (const count of [2, 3, 4]) {
+    await page.route("**/proposals?**", route => route.fulfill({json:[{...post,
+      media:{...post.media, layout:"grid", images:images.slice(0,count)}}]}));
+    await page.goto("/proposals");
+    await expect(card.locator(".mobile-media-bleed .sn-enter")).toHaveCount(1);
+    await expect(card.getByRole("button",{name:/Open image/})).toHaveCount(count);
+  }
+});
+
+test("a creator profile only offers Shop for an enabled store", async ({page}) => {
+  await mockPublicBackend(page, []);
+  await page.setViewportSize({width:320,height:720});
+  await page.route("**/profile/River", route=>route.fulfill({json:{username:"River",species:"human", shop_path:"/shops/24"}}));
+  await page.goto("/users/River");
+  await expect(page.locator(".sn-profile-actions a")).toHaveAttribute("href","/shops/24");
+  await expect(page.getByRole("button", {name:"Message River"})).toBeVisible();
+  await expect(page.getByRole("button", {name:"Follow River"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.route("**/profile/Orchid", route=>route.fulfill({json:{username:"Orchid",species:"company"}}));
+  await page.goto("/users/Orchid");
+  await expect(page.getByRole("heading", {name:"Orchid"})).toBeVisible();
+  await expect(page.locator(".sn-creator-shop")).toHaveCount(0);
+});
+
+test("only a selected creator shows the public reasons for their connections", async ({ page }) => {
+  await mockPublicBackend(page);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.route("**/social-graph?**", route => route.fulfill({ json: {
+    nodes: ["River", "Atlas", "Sky"].map(username => ({ id: username, username, species: "human" })),
+    edges: [
+      { id: "x", source: "River", target: "Sky", reasons: { replies: 2, follows: 1, votes: 5, messages: 92 } },
+      { id: "y", source: "Atlas", target: "River", reasons: { comments: 3 } },
+    ],
+  } }));
+  await page.goto("/universe");
+  const picker = page.getByRole("combobox", { name: "Find an account on the map" });
+  const connections = page.locator(".sn-neighbors");
+  await expect(connections).toHaveCount(0);
+  await picker.selectOption("River");
+  await expect(connections.getByRole("button", { name: /@Sky/ })).toContainText("1 follow · 5 vote links · 2 replies");
+  await expect(connections.getByRole("button", { name: /@Atlas/ })).toContainText("3 comments");
+  await expect(connections).not.toContainText(/messages|92/);
+  const header = page.locator(".sn-sky header");
+  const panel = page.locator(".sn-sky .sn-focus");
+  for (const [width, height] of [[320, 680], [568, 320], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const title = await header.boundingBox();
+    const controls = await picker.boundingBox();
+    const details = await panel.boundingBox();
+    expect(title.x + title.width).toBeLessThanOrEqual(controls.x);
+    expect(Math.max(title.y + title.height, controls.y + controls.height)).toBeLessThanOrEqual(details.y);
+  }
+  await connections.getByRole("button", { name: /@Sky/ }).click();
+  await expect(picker).toHaveValue("Sky");
+  await expect(connections.getByRole("button", { name: /@River/ })).toBeVisible();
+  await page.getByRole("button", { name: "Close account details" }).click();
+  await expect(connections).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Enter universe" })).toBeVisible();
 });

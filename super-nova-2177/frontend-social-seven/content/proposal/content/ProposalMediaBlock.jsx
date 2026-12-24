@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
+import { PostWorld } from "@/content/universe/WorldControls";
 import { FaFileAlt, FaLink } from "react-icons/fa";
+import { getYouTubeId } from "@/utils/videoUrls";
 import MediaGallery from "./MediaGallery";
 import PdfPager from "./PdfPager";
 import FeedVideoPlayer from "./FeedVideoPlayer";
 
 export default function ProposalMediaBlock({
+  post,
   displayFile,
   displayImages = [],
   displayImageDimensions = null,
@@ -17,10 +21,19 @@ export default function ProposalMediaBlock({
   mediaLayout,
   title,
 }) {
+  const [published, setPublished] = useState(null);
+  const world = post?.media.world || published;
+  const onPhoto = displayImages.some(Boolean);
+  // Never cover third-party player controls or links.
+  const onVideo = !onPhoto && displayVideo && !getYouTubeId(displayVideo);
+  const entry = world ? (imageIndex = 0) => (
+    <PostWorld {...post} world={world} imageIndex={imageIndex} overlay={onPhoto || onVideo} />
+  ) : null;
   return (
     <>
       {displayImages.length > 0 && (
         <MediaGallery
+          renderEntry={onPhoto ? entry : null}
           images={displayImages}
           dimensions={displayImageDimensions}
           layout={mediaLayout}
@@ -29,7 +42,8 @@ export default function ProposalMediaBlock({
         />
       )}
 
-      {displayVideo && <FeedVideoPlayer key={displayVideo} source={displayVideo} src={displayVideoUrl} title={title} />}
+      {displayVideo && <FeedVideoPlayer key={displayVideo} source={displayVideo} src={displayVideoUrl} title={title}
+        entry={onVideo && entry ? entry() : null} />}
 
       {displayLink && (
         <div className="flex items-center gap-3 rounded-[0.8rem] bg-[rgba(255,255,255,0.05)] p-4 hover:bg-[rgba(255,255,255,0.08)] transition-colors">
@@ -64,6 +78,8 @@ export default function ProposalMediaBlock({
           <p>View document</p>
         </a>
       )}
+      {entry && !onPhoto && !onVideo && entry()}
+      {!world && post?.owner && <PostWorld {...post} onPublish={setPublished} />}
     </>
   );
 }

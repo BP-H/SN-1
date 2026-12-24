@@ -485,6 +485,12 @@ html[data-theme="light"] .home-quick-explain-close:focus-visible {
   border-color: rgba(17, 24, 39, 0.12);
 }
 
+@media (max-width: 355px) {
+  .home-quick-explain-expand .home-quick-explain-chevron { display: none; }
+  .home-quick-explain-chip { letter-spacing: 0; }
+  .home-quick-explain-actions { margin-inline-start: auto; }
+}
+
 @media (max-width: 760px) {
   .home-quick-explain.social-panel {
     min-height: 0;
@@ -1580,8 +1586,8 @@ html.messages-keyboard-open .mobile-bottom-shell {
 }
 
 .composer-collapsed-send {
-  background: var(--pink);
-  color: #fff;
+  background: var(--sn-solid);
+  color: var(--sn-on-solid);
   box-shadow: var(--shadow-pink);
 }
 

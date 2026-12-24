@@ -17,6 +17,7 @@ import { buildWeightedVoteSummary } from "@/utils/voteWeights";
 import CreatePost from "../create post/CreatePost";
 import CollapsedComposerBar from "../create post/CollapsedComposerBar";
 import InputFields from "../create post/InputFields";
+import { FeedShortcuts } from "@/content/header/Destinations";
 import HomeMissionHero from "./HomeMissionHero";
 import HomeQuickExplain from "./HomeQuickExplain";
 import ProposalCard from "../proposal/content/ProposalCard";
@@ -404,7 +405,6 @@ export default function HomeFeed({ setErrorMsg, setNotify, activeBE }) {
   }, []);
 
   const pct = Math.max(systemVote.weighted.supportPercent || 0, 0);
-  const voteAccentColor = "var(--pink)";
   const toggleSystemVoteInfo = () => (showSystemVoteInfo ? closeSystemVoteInfo() : setShowSystemVoteInfo(true));
   const hasVotes = systemVote.likes.length + systemVote.dislikes.length > 0;
   const systemResult = !systemVoteData ? "—" : hasVotes ? `${systemVote.yesRatio}% yes` : "No votes";
@@ -424,115 +424,52 @@ export default function HomeFeed({ setErrorMsg, setNotify, activeBE }) {
       <CreatePost discard={discard} setDiscard={setDiscard} />
 
       <div className="space-y-2.5">
-        <HomeQuickExplain />
-        {SHOW_HOME_MISSION_HERO ? <HomeMissionHero /> : null}
-
-        {/* ── System Vote ── */}
-        <section className={`mobile-feed-panel social-panel rounded-[1.35rem] ${systemVote.closed ? "sn-decision-result" : "px-4 py-4"}`}>
-          <div>
-            <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="flex items-center gap-1.5 text-[0.69rem] font-bold uppercase tracking-[0.1em] text-[var(--sn-action)]">
-                <IoStarOutline className="text-[0.96rem]" />
-                System Decision
-              </span>
-              <span className="text-[0.72rem] text-[var(--text-gray-light)]">
-                {systemVote.closed ? "Vote ended" : `Ends in ${systemVote.endsIn}`}
-              </span>
-            </div>
-            <p className={`font-medium text-[var(--text-black)] ${systemVote.closed ? "text-[0.86rem] leading-snug" : "mb-4 text-[0.92rem]"}`}>
-              {systemVote.question}
-            </p>
+        <section className="mobile-feed-panel social-panel sn-system-decision rounded-[1.35rem] p-4"
+          aria-labelledby="system-question">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
+            <span className="flex items-center gap-1.5 text-[0.72rem] font-bold uppercase tracking-[0.14em] text-[var(--sn-action)]">
+              <IoStarOutline className="text-base" aria-hidden="true" />
+              System Decision
+            </span>
+            <span className="text-[0.72rem] text-[var(--text-gray-light)]">
+              {systemVote.closed ? "Vote ended" : `Ends in ${systemVote.endsIn}`}
+            </span>
           </div>
-          {systemVote.closed ? (
-            <button
-              ref={systemVoteInfoToggleRef}
-              type="button"
-              onClick={toggleSystemVoteInfo}
-              aria-label="Show species vote breakdown"
-              aria-describedby="system-result"
-            >
-              <span className="flex items-center justify-center gap-1">
-                <IoBarChartOutline aria-hidden="true" /> Result
-              </span>
-              <strong id="system-result">{systemResult}</strong>
-            </button>
-          ) : (
-            <div className="flex items-center gap-2 rounded-full bg-[rgba(255,255,255,0.04)] px-2.5 py-1.5">
-              {/* 👎 NO — left */}
-              <button
-                type="button"
-                aria-label="Vote no on system decision"
-                aria-pressed={systemVoteClicked === "dislike"}
-                onClick={() => handleSystemVote("dislike")}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all ${
-                  systemVoteClicked === "dislike"
-                    ? "bg-[var(--blue)] text-white shadow-[var(--shadow-blue)] scale-110"
-                    : "bg-[rgba(255,255,255,0.08)] text-[var(--text-gray-light)] hover:bg-[rgba(255,255,255,0.14)]"
-                }`}
-              >
-                <BiSolidDislike className="text-[1rem]" />
+          <h2 id="system-question" className="mb-3 text-[0.96rem] font-medium leading-snug text-[var(--text-black)]">
+            {systemVote.question}
+          </h2>
+          <div className="sn-vote-row">
+            {systemVote.closed ? (
+              <span className="px-1 text-[0.68rem] font-bold uppercase tracking-wider">Result</span>
+            ) : (
+              <button type="button" aria-label="Vote no on system decision"
+                aria-pressed={systemVoteClicked === "dislike"} onClick={() => handleSystemVote("dislike")}>
+                <BiSolidDislike />
               </button>
-
-              {/* Slider */}
-              <div className="relative flex-1 py-1">
-                <span
-                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.6rem] font-bold tabular-nums"
-                  style={{ color: voteAccentColor }}
-                >
-                  {systemVote.yesRatio}% yes
-                </span>
-                <div className="relative h-1 rounded-full bg-[rgba(255,255,255,0.09)]">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${pct}%`,
-                      background: voteAccentColor,
-                    }}
-                  />
-                  <div
-                    className="absolute top-1/2 -translate-y-1/2 transition-all duration-500"
-                    style={{ left: `calc(${Math.min(pct, 100)}% - (${Math.min(pct, 100)} * 14px / 100))` }}
-                  >
-                    <div
-                      className="h-3.5 w-3.5 rounded-full border-2 border-[rgba(255,255,255,0.9)]"
-                      style={{
-                        background: voteAccentColor,
-                        boxShadow: "0 0 6px rgba(255, 79, 143, 0.38), 0 0 14px rgba(255, 79, 143, 0.18)",
-                      }}
-                    />
-                  </div>
-                </div>
+            )}
+            <div className="sn-vote-summary">
+              <span id="system-result">{systemResult}</span>
+              <div className="sn-vote-track" aria-hidden="true">
+                {hasVotes && <span style={{ width: `${Math.min(pct, 100)}%` }} />}
               </div>
-
-              {/* 👍 YES — right */}
-              <button
-                type="button"
-                aria-label="Vote yes on system decision"
-                aria-pressed={systemVoteClicked === "like"}
-                onClick={() => handleSystemVote("like")}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all ${
-                  systemVoteClicked === "like"
-                    ? "bg-[var(--pink)] text-white shadow-[var(--shadow-pink)] scale-110"
-                    : "bg-[rgba(255,255,255,0.08)] text-[var(--text-gray-light)] hover:bg-[rgba(255,255,255,0.14)]"
-                }`}
-              >
-                <BiSolidLike className="text-[1rem]" />
-              </button>
-
-              {/* Breakdown */}
-              <button
-                ref={systemVoteInfoToggleRef}
-                type="button"
-                onClick={toggleSystemVoteInfo}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[rgba(255,255,255,0.08)] text-[var(--text-gray-light)] hover:bg-[rgba(255,255,255,0.14)]"
-                aria-label="Show species vote breakdown"
-              >
-                <IoBarChartOutline className="text-[0.92rem]" />
-              </button>
             </div>
-          )}
+            {!systemVote.closed && (
+              <button type="button" aria-label="Vote yes on system decision"
+                aria-pressed={systemVoteClicked === "like"} onClick={() => handleSystemVote("like")}>
+                <BiSolidLike />
+              </button>
+            )}
+            <button ref={systemVoteInfoToggleRef} type="button" onClick={toggleSystemVoteInfo}
+              aria-label="Show species vote breakdown" aria-describedby="system-result"
+              aria-expanded={showSystemVoteInfo} aria-haspopup="dialog">
+              <IoBarChartOutline />
+            </button>
+          </div>
         </section>
         {systemVoteModal}
+        <FeedShortcuts />
+        <HomeQuickExplain />
+        {SHOW_HOME_MISSION_HERO ? <HomeMissionHero /> : null}
 
         {/* ── Create Post ── */}
         <section className={`mobile-feed-panel social-panel overflow-hidden rounded-[1.35rem] transition-all duration-300 ease-out ${discard ? "px-3 py-2.5" : "p-4"}`}>
@@ -585,7 +522,7 @@ export default function HomeFeed({ setErrorMsg, setNotify, activeBE }) {
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="mt-4 rounded-full bg-[var(--pink)] px-4 py-2 text-[0.78rem] font-bold text-white shadow-[var(--shadow-pink)]"
+                className="mt-4 rounded-full bg-[var(--sn-solid)] px-4 py-2 text-[0.78rem] font-bold text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]"
               >
                 {t("common.retry")}
               </button>
@@ -605,7 +542,7 @@ export default function HomeFeed({ setErrorMsg, setNotify, activeBE }) {
                   }
                   setDiscard(false);
                 }}
-                className="mt-4 rounded-full bg-[var(--pink)] px-4 py-2 text-[0.78rem] font-bold text-white shadow-[var(--shadow-pink)] transition hover:brightness-105"
+                className="mt-4 rounded-full bg-[var(--sn-solid)] px-4 py-2 text-[0.78rem] font-bold text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)] transition hover:brightness-105"
               >
                 {t("common.createPost")}
               </button>

@@ -2,6 +2,24 @@ import { TAU, clamp, crane, crystal, face, glow, randomSeries, spark, spectrum }
 
 export const colors = { human: "#ff5598", ai: "#53ffdd", company: "#fff451" };
 
+// Edges are undirected. A vote link can also mean two people voted on
+// the same proposal. Only public categories have a label on the map.
+const activityTypes = [
+  ["follows", "follow", "follows"],
+  ["votes", "vote link", "vote links"],
+  ["replies", "reply", "replies"],
+  ["comments", "comment", "comments"],
+];
+
+export function publicActivity(reasons) {
+  const labels = [];
+  for (const [key, one, many] of activityTypes) {
+    const count = reasons?.[key];
+    if (Number.isSafeInteger(count) && count > 0) labels.push(`${count} ${count === 1 ? one : many}`);
+  }
+  return labels.join(" · ");
+}
+
 export function arrange(nodes, edges) {
   const rings = Math.max(1, Math.ceil(nodes.length / 17));
   const positions = nodes.map((node, i) => {

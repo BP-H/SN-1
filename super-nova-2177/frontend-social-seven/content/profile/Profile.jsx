@@ -403,7 +403,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
               event.stopPropagation();
               openAuth("login");
             }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--sn-solid)] text-white after:absolute after:inset-0 after:content-['']"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--sn-solid)] text-[var(--sn-on-solid)] after:absolute after:inset-0 after:content-['']"
             aria-label="Sign in"
           >
             <IoLogInOutline />
@@ -454,7 +454,7 @@ function Profile({ setErrorMsg = () => {}, setNotify = () => {}, authIntent = nu
             }}
             className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-[0.74rem] font-semibold capitalize ${
               theme === mode
-                ? "bg-[var(--sn-solid)] text-white"
+                ? "bg-[var(--sn-solid)] text-[var(--sn-on-solid)]"
                 : "bgGray text-[var(--text-black)]"
             }`}
           >

@@ -104,7 +104,7 @@ export default function ResetPasswordClient() {
         className="profile-auth-card w-full max-w-[24rem] rounded-[1.35rem] p-4 shadow-[0_18px_60px_rgba(0,0,0,0.32)]"
       >
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--pink)] text-white shadow-[var(--shadow-pink)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--sn-solid)] text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)]">
             <IoShieldCheckmarkOutline />
           </div>
           <div className="min-w-0">
@@ -129,7 +129,7 @@ export default function ResetPasswordClient() {
             required
           />
           {passwordTooShort && (
-            <span className="px-1 text-[0.7rem] font-semibold text-[var(--pink)]">
+            <span className="px-1 text-[0.7rem] font-semibold text-[var(--sn-action)]">
               Use at least 6 characters.
             </span>
           )}
@@ -145,7 +145,7 @@ export default function ResetPasswordClient() {
             required
           />
           {passwordsMismatch && (
-            <span className="px-1 text-[0.7rem] font-semibold text-[var(--pink)]">
+            <span className="px-1 text-[0.7rem] font-semibold text-[var(--sn-action)]">
               Passwords do not match yet.
             </span>
           )}
@@ -157,14 +157,14 @@ export default function ResetPasswordClient() {
         <button
           type="submit"
           disabled={busy}
-          className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-[var(--pink)] text-[0.82rem] font-black text-white shadow-[var(--shadow-pink)] disabled:opacity-55"
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-[var(--sn-solid)] text-[0.82rem] font-black text-[var(--sn-on-solid)] shadow-[var(--shadow-pink)] disabled:opacity-55"
         >
           {busy ? "Saving..." : "Save new password"}
         </button>
         <button
           type="button"
           onClick={openSignIn}
-          className="mt-3 w-full text-center text-[0.74rem] font-black text-[var(--pink)]"
+          className="mt-3 w-full text-center text-[0.74rem] font-black text-[var(--sn-action)]"
         >
           Back to sign in
         </button>

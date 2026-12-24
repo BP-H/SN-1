@@ -1,6 +1,6 @@
 "use client";
 
-import { activeRoute, destinations, visit } from "./Destinations";
+import { AccountType, activeRoute, destinations, visit } from "./Destinations";
 
 import { leaveCreatorDomain, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import { useEffect, useMemo, useState } from "react";
@@ -208,7 +208,7 @@ export default function DesktopNav() {
       <button
         type="button"
         onClick={isAuthenticated ? () => visit(router, "/profile") : requireAccount}
-        aria-label={isAuthenticated ? t("account.profileSettings") : undefined}
+        title={isAuthenticated ? t("account.profileSettings") : undefined}
         className="desktop-account-card"
       >
         <img
@@ -224,7 +224,7 @@ export default function DesktopNav() {
             {isAuthenticated ? userData?.name : t("account.signIn")}
           </span>
           <span className="block truncate text-[0.68rem] text-[var(--text-gray-light)]">
-            {isAuthenticated ? t("account.profileSettings") : t("account.activateIdentity")}
+            {isAuthenticated ? <AccountType species={userData?.species} /> : t("account.activateIdentity")}
           </span>
         </span>
         <IoSettingsOutline className="shrink-0 text-[var(--text-gray-light)]" />

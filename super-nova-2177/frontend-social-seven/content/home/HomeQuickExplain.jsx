@@ -70,13 +70,14 @@ export default function HomeQuickExplain() {
               alignItems: "center",
               justifyContent: "space-between",
               gap: "0.45rem",
+              flexWrap: "wrap",
               minWidth: 0,
             }}
           >
             <span
               className="home-quick-explain-chips"
               aria-label="Human, AI, and organization actors"
-              style={{ flexWrap: "nowrap", gap: "0.3rem", minWidth: 0 }}
+              style={{ flexWrap: "nowrap", gap: "0.3rem", flexShrink: 0 }}
             >
               {ACTORS.map((actor, index) => (
                 <Fragment key={actor.key}>
@@ -106,12 +107,12 @@ export default function HomeQuickExplain() {
                 style={{
                   minHeight: "1.85rem",
                   padding: "0.28rem 0.58rem",
-                  border: "1px solid color-mix(in srgb, var(--pink) 30%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--sn-action) 30%, transparent)",
                   borderRadius: "999px",
-                  background: "color-mix(in srgb, var(--pink) 10%, transparent)",
-                  color: "var(--pink)",
+                  background: "color-mix(in srgb, var(--sn-action) 10%, transparent)",
+                  color: "var(--sn-action)",
                   boxShadow: expanded
-                    ? "0 0 0 3px color-mix(in srgb, var(--pink) 12%, transparent)"
+                    ? "0 0 0 3px color-mix(in srgb, var(--sn-action) 12%, transparent)"
                     : "none",
                   whiteSpace: "nowrap",
                 }}
