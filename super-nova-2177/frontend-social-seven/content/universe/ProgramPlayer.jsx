@@ -86,7 +86,13 @@ export default function ProgramPlayer({ program, source, paused }) {
           }
         };
     function key(e) {
+      // A key can be released after focus or a modifier has changed.
+      if (e.type === "keyup") {
+        delete input.keys[e.code];
+        return;
+      }
       if (
+        done ||
         stopped.current ||
         e.ctrlKey ||
         e.metaKey ||
@@ -97,8 +103,7 @@ export default function ProgramPlayer({ program, source, paused }) {
       if (!/^(Arrow(Up|Right|Left|Down)|Space|Key[A-Z]|Digit[0-9])$/.test(e.code)) return;
       if (e.code === "Space" && e.target.tagName === "BUTTON") return;
       e.preventDefault();
-      if (e.type === "keyup") delete input.keys[e.code];
-      else input.keys[e.code] = 1;
+      input.keys[e.code] = 1;
     }
     function halt(message) {
       if (done) return;
@@ -164,13 +169,14 @@ export default function ProgramPlayer({ program, source, paused }) {
     worker.onerror = () => halt("The game could not start. Try reloading this page.");
     guard(18000);
     worker.postMessage({ program });
-    window.addEventListener("keydown", key);
-    window.addEventListener("keyup", key);
+    // The modal stops keydown bubbling so the feed stays still.
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("keyup", key, true);
     window.addEventListener("blur", release);
     return () => {
       halt();
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("keyup", key);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keyup", key, true);
       window.removeEventListener("blur", release);
       el.onpointerdown =
         el.onpointermove =

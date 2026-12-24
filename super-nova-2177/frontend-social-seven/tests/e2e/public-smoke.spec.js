@@ -1923,7 +1923,7 @@ test("world studio runs editable programs locally and isolates paid generation f
   await page.setViewportSize({width: 390, height: 844});
   test.setTimeout(90000);
   let calls = 0;
-  const sample = 'function frame({x,y}) { clear("#160921"); circle(x,y,32,"#26c8d2"); }';
+  const sample = 'function frame({x,y,keys}) { clear(keys.ArrowRight ? "#ff8800" : "#160921"); circle(x,y,32,"#26c8d2"); }';
   await page.route("**/api/agent/ai/world/models?kind=game", r => r.fulfill({json:{
     models:[{id:"example/future",name:"Test model",input:"0.000001",output:"0.000002"},
       ...Array.from({length:9},(_,i)=>({id:"demo/"+i,name:"Older "+i}))]
@@ -1959,6 +1959,10 @@ test("world studio runs editable programs locally and isolates paid generation f
   await canvas.hover({position:{x:120,y:260}});
   const pixel = (x,y) => canvas.evaluate((el,[x,y])=>Array.from(el.getContext("2d").getImageData(x,y,1,1).data),[x,y]);
   await expect.poll(()=>pixel(120,260)).toEqual([38,200,210,255]);
+  await expect.poll(()=>pixel(20,180)).toEqual([22,9,33,255]);
+  await page.keyboard.down("ArrowRight");
+  await expect.poll(()=>pixel(20,180)).toEqual([255,136,0,255]);
+  await page.keyboard.up("ArrowRight");
   await expect.poll(()=>pixel(20,180)).toEqual([22,9,33,255]);
   await button("Exit universe").click();
   await code.fill('function frame() { while(true) {} }');
