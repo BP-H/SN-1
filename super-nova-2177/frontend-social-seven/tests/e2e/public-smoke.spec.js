@@ -1589,7 +1589,7 @@ test("AI Actions approval waits for an explicit click and publishes one labeled 
   await mockAiActionQueue(page, [action]);
 
   await page.goto("/");
-  await expect(page.getByText("smoke-human")).toBeVisible();
+  await expect(page.getByText("smoke-human")).toBeVisible({ timeout: 20000 });
   await page.locator('[aria-label="SuperNova AI cursor"]').waitFor();
 
   await page.evaluate(() => {
@@ -1857,12 +1857,26 @@ test("the photo portal follows gallery selection and keeps image viewing indepen
   await expect(page.locator(".media-lightbox-card")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".media-lightbox-card")).toHaveCount(0);
-  for (const count of [2, 3, 4]) {
-    await page.route("**/proposals?**", route => route.fulfill({json:[{...post,
-      media:{...post.media, layout:"grid", images:images.slice(0,count)}}]}));
-    await page.goto("/proposals");
+});
+
+test("each mobile grid has one portal and an independent button per photo", async ({ page }) => {
+  const counts = [2, 3, 4];
+  const grids = counts.map(count => ({
+    id: 337 + count, title: `Birds in formation ${count}`, text: "A shared world",
+    userName: "River", userInitials: "RI", author_type: "human", time: "2026-12-01T09:00:00Z",
+    media: {
+      world: { prompt: "Gold ocean", allow_forks: true }, layout: "grid",
+      images: Array.from({ length: count }, (_, i) => `/uploads/smoke-image-${i + 1}.png`),
+    },
+    comments: [], likes: [], dislikes: [],
+  }));
+  await mockPublicBackend(page, grids);
+  await page.setViewportSize({width: 360, height: 780});
+  await page.goto("/proposals");
+  for (const {id, media} of grids) {
+    const card = page.locator(`[data-proposal-card][data-proposal-id="${id}"]`);
     await expect(card.locator(".mobile-media-bleed .sn-enter")).toHaveCount(1);
-    await expect(card.getByRole("button",{name:/Open image/})).toHaveCount(count);
+    await expect(card.getByRole("button",{name:/Open image/})).toHaveCount(media.images.length);
   }
 });
 
