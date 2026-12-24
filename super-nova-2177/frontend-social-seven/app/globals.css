@@ -11,6 +11,9 @@
 
 :root {
   --pink: #ff4f8f;
+  --sn-action: var(--pink);
+  --sn-solid: var(--pink);
+  --sn-on-solid: #230918;
   --pink-soft: rgba(255, 79, 143, 0.16);
   --pink-glow: rgba(255, 79, 143, 0.36);
   /* Revert note: current 85% blue is #5e8dfa. Previous tests: #558af9, #1877f2, #929cff, #7e8dff, #a4b2ff, #6878ff; slider start was hsl(230,80%,75%). */
@@ -49,7 +52,6 @@
 }
 
 :root[data-theme="light"] {
-  --pink: #ff4f8f;
   --pink-soft: rgba(255, 79, 143, 0.15);
   --pink-glow: rgba(255, 79, 143, 0.3);
   --blue: #5e8dfa;

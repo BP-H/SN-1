@@ -9,7 +9,7 @@
   --studio-muted: #c9c5d8;
   --studio-panel: #201d2c;
   --studio-edge: #ffffff38;
-  --studio-accent: #ff94be;
+  --studio-accent: var(--sn-action);
   color-scheme: dark;
   overscroll-behavior: contain;
 }

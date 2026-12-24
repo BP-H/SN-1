@@ -702,6 +702,13 @@ test("supernova menu exposes account and theme controls safely", async ({ page }
 
   await page.getByRole("button", { name: "Open SuperNova menu" }).click();
   const menu = page.locator(".supernova-menu-drawer");
+  const selected = menu.locator('.supernova-menu-theme-button[aria-pressed="true"]');
+  const bird = page.locator(".sn-brand-link").first();
+  const wing = bird.locator("path").first();
+  const pink = "rgb(255, 79, 143)";
+  await expect(selected).toHaveCSS("background-color", pink);
+  await expect(wing).toHaveCSS("fill", pink);
+  await expect(bird).toHaveCSS("background-color", /rgba?\(255, 255, 255/);
   await expect(menu.getByText("Account")).toBeVisible();
   await expect(menu.locator(".sn-account-type")).toHaveText("Human");
   // A cached response may still include unrelated organization authors.
@@ -714,6 +721,9 @@ test("supernova menu exposes account and theme controls safely", async ({ page }
 
   await menu.getByRole("button", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(selected).toHaveCSS("background-color", pink);
+  await expect(wing).toHaveCSS("fill", pink);
+  await expect(bird).toHaveCSS("background-color", /rgba?\(12, 15, 22/);
 
   await menu.getByRole("button", { name: /Sign out/ }).click();
   await expect
@@ -1838,7 +1848,10 @@ test("theme follows visitors from About to the shop, profile and private receipt
     }
   }
   await page.setViewportSize({width: 320, height: 720});
+  const primary = page.locator(".btn-primary").first();
+  await expect(primary).toHaveCSS("background-color", "rgb(255, 79, 143)");
   await page.locator(".nav-theme").click();
+  await expect(primary).toHaveCSS("background-color", "rgb(255, 79, 143)");
   const chosen = await html.getAttribute("data-theme");
   expect(["light", "dark"]).toContain(chosen);
   await page.getByRole("link", { name: "Shop the collection" }).click();
