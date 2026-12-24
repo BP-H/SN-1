@@ -79,6 +79,15 @@ export default function RootLayout({ children }) {
       <head>
         {/* Apply the saved palette before the first paint, including private receipts. */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){
+          function trackPointer(e){
+            const touch = e.pointerType !== "mouse";
+            const root = document.documentElement;
+            if(root.hasAttribute("data-touch") !== touch) root.toggleAttribute("data-touch",touch);
+          }
+          document.documentElement.toggleAttribute("data-touch",matchMedia("(hover: none)").matches);
+          for(const event of ["pointerdown","pointerover","pointermove"]){
+            window.addEventListener(event,trackPointer,{passive:true,capture:true});
+          }
           var theme;
           try { theme = localStorage.getItem('supernova-theme'); } catch {}
           if (theme !== 'dark' && theme !== 'light') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

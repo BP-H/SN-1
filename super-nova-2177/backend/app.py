@@ -6706,6 +6706,8 @@ async def create_proposal(
     safe_execution_mode = "manual" if str(execution_mode or "").strip().lower() != "manual" else "manual"
 
     world_settings = new_world(world if isinstance(world, str) else None, safe_governance_kind)
+    if world_settings and world_settings.get("film") and not video_file:
+        raise HTTPException(422, "Attach a video for a film world.")
 
     # --- Process uploads ---
     image_uploads = []

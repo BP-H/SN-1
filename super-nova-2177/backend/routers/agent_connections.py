@@ -97,7 +97,9 @@ def complete(body, key):
 
 
 def create_connection_router(get_db, get_user):
+    from .world_studio import studio_router
     router = APIRouter(include_in_schema=False)
+    router.include_router(studio_router(get_db, get_user))
     path = "/ai/connection"
 
     def member(request: Request, db=Depends(get_db), authorization: str = Header(None)):

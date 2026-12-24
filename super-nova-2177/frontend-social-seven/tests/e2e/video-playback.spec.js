@@ -222,3 +222,19 @@ test.describe("touch video controls", () => {
     await cdp.detach();
   });
 });
+
+test("a film world opens an uploaded clip, pauses and exits without competing playback", async ({page})=>{
+  const world={prompt:"A film",film:true,allow_forks:false};
+  await mockFeed(page,[post(29,{media:{...media,video:"/uploads/video-fixture.webm",world}})]);
+  await page.route("**/proposals/29/world",r=>r.fulfill({json:{root:world,forks:[]}}));
+  await page.goto("/");
+  const button = name=>page.getByRole("button",{name,exact:true});
+  await button("Enter universe").click();
+  const film=page.locator("video.sn-film");
+  await expect(film).toBeVisible();
+  await expect.poll(()=>film.evaluate(v=>v.currentTime)).toBeGreaterThan(0);
+  await button("Pause flight").click();
+  await expect.poll(()=>film.evaluate(v=>v.paused)).toBe(true);
+  await button("Exit universe").click();
+  await expect(film).toHaveCount(0);
+});

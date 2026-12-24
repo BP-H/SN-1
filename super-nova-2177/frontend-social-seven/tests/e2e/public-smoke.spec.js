@@ -1916,3 +1916,109 @@ test("only a selected creator shows the public reasons for their connections", a
   await expect(connections).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Enter universe" })).toBeVisible();
 });
+
+test("world studio runs editable programs locally and isolates paid generation from publishing", async ({ page }) => {
+  await seedPasswordSession(page);
+  await mockPublicBackend(page);
+  await page.setViewportSize({width: 390, height: 844});
+  test.setTimeout(90000);
+  let calls = 0;
+  const sample = 'function frame({x,y}) { clear("#160921"); circle(x,y,32,"#26c8d2"); }';
+  await page.route("**/api/agent/ai/world/models?kind=game", r => r.fulfill({json:{
+    models:[{id:"example/future",name:"Test model",input:"0.000001",output:"0.000002"},
+      ...Array.from({length:9},(_,i)=>({id:"demo/"+i,name:"Older "+i}))]
+  }}));
+  await page.route("**/api/agent/ai/world/draft?kind=game", r => {
+    calls++;
+    expect(r.request().postDataJSON()).toEqual({model:"example/future",prompt:"Make a comet"});
+    return r.fulfill({json:{program:sample}});
+  });
+  await page.goto("/");
+  await page.locator(".composer-prompt-short").click();
+  await page.getByLabel("Create a universe", {exact:true}).check();
+  const button = name => page.getByRole("button", {name,exact:true});
+  await button("Program").click();
+  await button("Preview universe").click();
+  const canvas=page.locator("canvas.sn-program");
+  await expect(canvas).toHaveAttribute("data-ready","true",{timeout:15000});
+  await button("Exit universe").click();
+  expect(calls).toBe(0);
+  await page.getByLabel("Find a model").fill("future");
+  await expect(page.getByLabel("Generation model").locator("option")).toHaveCount(2);
+  await page.getByLabel("Generation model").selectOption("example/future");
+  await page.getByLabel("Private instructions").fill("Make a comet");
+  await button("Generate program").click();
+  await button("Undo replacement").waitFor();
+  await page.getByText("Edit JavaScript",{exact:true}).click();
+  const code=page.getByLabel("World program");
+  await expect(code).toHaveValue(sample);
+  await expect(page.getByLabel("World prompt")).toHaveValue("");
+  await expect(page.getByLabel("Let others fork this universe")).not.toBeChecked();
+  await button("Preview universe").click();
+  await expect(canvas).toHaveAttribute("data-ready","true");
+  await canvas.hover({position:{x:120,y:260}});
+  const pixel = (x,y) => canvas.evaluate((el,[x,y])=>Array.from(el.getContext("2d").getImageData(x,y,1,1).data),[x,y]);
+  await expect.poll(()=>pixel(120,260)).toEqual([38,200,210,255]);
+  await expect.poll(()=>pixel(20,180)).toEqual([22,9,33,255]);
+  await button("Exit universe").click();
+  await code.fill('function frame() { while(true) {} }');
+  await button("Preview universe").click();
+  await expect(page.locator(".sn-runtime-status[role=alert]")).toBeVisible({timeout:8000});
+  await button("Exit universe").click();
+  expect(calls).toBe(1);
+});
+
+test("world studio keeps private program forks separate until a deliberate publish", async ({page})=>{
+  await seedPasswordSession(page);
+  test.setTimeout(90000);
+  const world={prompt:"Original",allow_forks:true};
+  await mockPublicBackend(page,[{id:22,title:"River",text:"River",userName:"River",author_type:"human",
+    media:{world},comments:[],likes:[],dislikes:[],time:"2026-05-05T00:00:00Z"}]);
+  await page.route("**/proposals/22/world",r=>r.fulfill({json:{root:world,forks:[]}}));
+  await page.route("**/api/agent/ai/world/models?kind=game",r=>r.fulfill({status:428,json:{}}));
+  const published=[];
+  await page.route("**/proposals/22/world/forks",r=>{
+    const body=r.request().postDataJSON();
+    published.push(body);
+    return r.fulfill({json:{root:world,forks:[{...body,id:1,creator:"Test"}]}});
+  });
+  await page.goto("/");
+  const button=name=>page.getByRole("button",{name,exact:true});
+  await button("Enter universe").click();
+  await button("Fork universe").click();
+  await button("Program").click();
+  await expect(button("Publish fork")).toBeDisabled();
+  await button("Try it").click();
+  await expect(page.locator("canvas.sn-program")).toHaveAttribute("data-ready","true",{timeout:15000});
+  await button("Edit draft").click();
+  expect(published).toHaveLength(0);
+  await button("Publish fork").click();
+  await expect.poll(()=>published.length).toBe(1);
+  expect(published[0]).toMatchObject({parent:0,allow_forks:false,program:expect.stringContaining("function frame")});
+  await button("World layers").click();
+  await page.getByLabel("Choose a world").selectOption("0");
+  await expect(page.locator("canvas.sn-program")).toHaveCount(0);
+});
+
+test("world studio drops touch hover without dropping keyboard focus or the current route",async({page})=>{
+  await mockPublicBackend(page);
+  await page.setViewportSize({width:1340,height:820});
+  await page.goto("/");
+  const current=page.locator(".desktop-nav-list [aria-current=page]");
+  await expect(current).toHaveCount(1);
+  const target=page.locator(".desktop-nav-list .desktop-nav-item:not([aria-current])").first();
+  const background=()=>target.evaluate(el=>getComputedStyle(el).backgroundColor);
+  const idle=await background();
+  await target.hover();
+  await expect.poll(background).not.toBe(idle);
+  await target.dispatchEvent("pointerdown",{pointerType:"touch"});
+  await expect.poll(background).toBe(idle);
+  await expect(current).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await target.focus();
+  await expect(target).toBeFocused();
+  await expect.poll(()=>target.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe("solid");
+  await page.mouse.move(0,0);
+  await target.hover();
+  await expect.poll(background).not.toBe(idle);
+});

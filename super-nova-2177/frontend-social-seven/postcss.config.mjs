@@ -1,5 +1,7 @@
+import { fileURLToPath } from "node:url";
+
 const config = {
-  plugins: ["@tailwindcss/postcss"],
+  plugins: ["@tailwindcss/postcss", fileURLToPath(new URL("./scripts/pointer-hover.cjs", import.meta.url))],
 };
 
 export default config;

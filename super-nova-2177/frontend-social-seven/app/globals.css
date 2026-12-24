@@ -3462,7 +3462,7 @@ html[data-theme="light"] .vote-weight-cursor::before {
   }
 
   html[data-theme="light"] .supernova-menu-drawer [class*="text-[var(--text-gray-light)]"] {
-    color: #7a8096 !important;
+    color: #555d73 !important;
   }
 
   html[data-theme="light"] .supernova-menu-section {
@@ -6562,8 +6562,7 @@ html[data-theme="light"] .post-action-bar {
     text-align: left;
   }
 
-  .desktop-nav-item:hover,
-  .desktop-nav-item-active {
+  .desktop-nav-item:hover {
     background: rgba(255, 255, 255, 0.065);
     color: var(--text-black);
   }
@@ -6659,11 +6658,10 @@ html[data-theme="light"] .post-action-bar {
   }
 
   html[data-theme="light"] .desktop-nav-item {
-    color: rgba(55, 65, 81, 0.72);
+    color: #555d70;
   }
 
-  html[data-theme="light"] .desktop-nav-item:hover,
-  html[data-theme="light"] .desktop-nav-item-active {
+  html[data-theme="light"] .desktop-nav-item:hover {
     background: rgba(15, 23, 42, 0.06);
     color: #111827;
   }

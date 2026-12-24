@@ -59,6 +59,7 @@ function InputFields({
   const queryClient = useQueryClient();
 
   const [world, setWorld] = useState(null);
+  const [generatingWorld, setGeneratingWorld] = useState(false);
   const [text, setText] = useState("");
   const [errorMsg, setErrorMsg] = useState([]);
   const [mediaType, setMediaType] = useState("");
@@ -653,6 +654,15 @@ function InputFields({
   }, [mutation.isPending]);
 
   const publish = () => {
+    if (generatingWorld || mutation.isPending) return;
+    if (world?.film && (mediaType !== "video" || !selectedFile)) {
+      setErrorMsg(["Generate a clip or upload a video for this film."]);
+      return;
+    }
+    if (world?.program?.trim()==="") {
+      setErrorMsg(["Write a program or load the starter."]);
+      return;
+    }
     const errors = [];
     if (!isAuthenticated) {
       requireAccount(t("composer.signInToPublish"));
@@ -663,7 +673,7 @@ function InputFields({
     } catch {
       errors.push(BACKEND_AUTH_MISSING_MESSAGE);
     }
-    const mediaWorld = world && !isDecisionMode && (mediaValue || selectedFile || selectedFiles.length);
+    const mediaWorld = world && !isDecisionMode && (world.program || mediaValue || selectedFile || selectedFiles.length);
     if (!text.trim() && !mediaWorld) {
       errors.push(
         mediaValue || selectedFile || selectedFiles.length > 0
@@ -690,7 +700,7 @@ function InputFields({
       ? "Shared a file"
       : mediaType === "link"
       ? "Shared a link"
-      : "New Post";
+      : world?.program ? world.prompt || "Interactive world" : "New Post";
 
     mutation.mutate({
       title: derivedTitle,
@@ -1205,7 +1215,9 @@ function InputFields({
 
       {renderMediaPreview()}
 
-      <WorldOptions value={world} onChange={setWorld} text={text} author={userData?.name}
+      <WorldOptions value={world} onChange={setWorld} onBusy={setGeneratingWorld}
+          disabled={generatingWorld || mutation.isPending}
+          onClip={!mediaType && !optimizingCount ? applyVideoFile : undefined} text={text} author={userData?.name}
           media={{ images: imagePreviewUrls, video: mediaType === "video" ? selectedFilePreviewUrl : "",
             link: mediaType === "link" ? mediaValue : "" }} />
 
@@ -1268,7 +1280,7 @@ function InputFields({
         </div>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 text-[0.82rem] text-white">
-          <WorldToggle value={world} onChange={setWorld} />
+          <WorldToggle value={world} onChange={setWorld} disabled={generatingWorld || mutation.isPending} />
           <button
             type="button"
             onClick={() => setProposalMode((mode) => (mode === "decision" ? "post" : "decision"))}
@@ -1293,7 +1305,7 @@ function InputFields({
           <button
             type="button"
             onClick={publish}
-            disabled={mutation.isPending || optimizingCount > 0}
+            disabled={mutation.isPending || generatingWorld || optimizingCount > 0}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pink)] font-semibold text-white shadow-[var(--shadow-pink)] transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:scale-100"
             aria-label={mutation.isPending ? t("composer.publishing") : optimizingCount > 0 ? "Optimizing photos" : t("composer.post")}
             title={mutation.isPending ? t("composer.publishing") : optimizingCount > 0 ? "Optimizing photos..." : t("composer.post")}
