@@ -704,6 +704,10 @@ test("supernova menu exposes account and theme controls safely", async ({ page }
   const menu = page.locator(".supernova-menu-drawer");
   await expect(menu.getByText("Account")).toBeVisible();
   await expect(menu.locator(".sn-account-type")).toHaveText("Human");
+  // A cached response may still include unrelated organization authors.
+  await expect(menu.getByText("Smoke Delegate")).toBeVisible();
+  await expect(menu.getByText(/Related ORGs|Smoke ORG/)).toHaveCount(0);
+  await expect(menu.getByRole("button", { name: "Organization posts" })).toBeVisible();
   await expect(menu.getByRole("button", { name: /View my profile/ })).toBeVisible();
   await expect(menu.getByRole("button", { name: /Profile settings/ })).toBeVisible();
   await expect(menu.getByRole("button", { name: /Sign out/ })).toBeVisible();
@@ -1701,6 +1705,30 @@ test("map launches a private flight and can bridge to an opted-in creator", asyn
   await expect(page.getByRole("heading", { name: "Live Universe" })).toBeVisible();
 });
 
+test("universe entry follows the theme and skips the zoom for reduced motion", async ({ page }) => {
+  await mockPublicBackend(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/universe");
+  const enter = page.getByRole("button", { name: "Enter universe" });
+  await expect(enter).toBeVisible();
+  const controls = page.locator(".sn-demo");
+  const box = await controls.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  const palettes = await enter.evaluate(el => ["light","dark"].map(theme => {
+    document.documentElement.dataset.theme = theme;
+    return [getComputedStyle(el).color, getComputedStyle(el).backgroundImage];
+  }));
+  expect(palettes[0][0]).not.toBe(palettes[1][0]);
+  expect(palettes[0][1]).not.toBe(palettes[1][1]);
+  await enter.click();
+  await expect(page.getByRole("button", { name: "Resume flight" })).toBeVisible();
+  await expect(page.locator(".sn-player")).not.toHaveClass(/sn-arriving/);
+  await page.keyboard.press("Escape");
+  await expect(enter).toBeFocused();
+});
+
 test("opted-in posts keep their world on Discover and in Bookmarks", async ({ page }) => {
   const post = {
     id: 31337, title: "Paper sea", text: "A shared world", userName: "River",
@@ -1847,9 +1875,20 @@ test("the photo portal follows gallery selection and keeps image viewing indepen
   await expect(card.locator(".mobile-media-bleed .sn-enter")).toBeVisible();
   await card.getByRole("button", {name:"Next image"}).click();
   await expect(card.getByText("2/4")).toBeVisible();
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector("dialog.sn-arriving .sn-iris")) {
+        window.sawEntry = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
+  });
   await enter.click();
   const flight = page.locator("dialog.sn-player");
   await expect(flight.getByRole("button",{name:"Next image"})).toHaveText("2/4");
+  expect(await page.evaluate(() => window.sawEntry)).toBe(true);
+  await expect(flight).not.toHaveClass(/sn-arriving/);
   await expect(page.locator(".media-lightbox-card")).toHaveCount(0);
   await flight.getByRole("button",{name:"Exit universe"}).click();
   await expect(flight).toHaveCount(0);

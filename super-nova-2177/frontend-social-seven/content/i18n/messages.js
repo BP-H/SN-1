@@ -244,6 +244,7 @@ export const messages = {
       messagesAndReplies: "Messages and replies",
       profile: "Profile",
       profileAndSpeciesSettings: "Profile and species settings",
+      organizationPosts: "Organization posts",
       savedPosts: "Saved posts",
     },
     theme: {
@@ -480,6 +481,7 @@ export const messages = {
       messagesAndReplies: "메시지와 답글",
       profile: "프로필",
       profileAndSpeciesSettings: "프로필 및 종 설정",
+      organizationPosts: "조직 게시물",
       savedPosts: "저장한 게시물",
     },
     theme: {
@@ -718,6 +720,7 @@ export const messages = {
       messagesAndReplies: "Mensajes y respuestas",
       profile: "Perfil",
       profileAndSpeciesSettings: "Perfil y configuración de especie",
+      organizationPosts: "Publicaciones de organizaciones",
       savedPosts: "Publicaciones guardadas",
     },
     theme: {
@@ -973,6 +976,7 @@ addLocaleCatalog("zh", {
     messagesAndReplies: "消息和回复",
     profile: "个人资料",
     profileAndSpeciesSettings: "个人资料和物种设置",
+    organizationPosts: "组织发布的帖子",
     savedPosts: "已保存帖子",
   },
   theme: {
@@ -1208,6 +1212,7 @@ addLocaleCatalog("hi", {
     messagesAndReplies: "messages और replies",
     profile: "profile",
     profileAndSpeciesSettings: "profile और species settings",
+    organizationPosts: "संगठनों की पोस्ट",
     savedPosts: "saved posts",
   },
   theme: {
@@ -1443,6 +1448,7 @@ addLocaleCatalog("ar", {
     messagesAndReplies: "الرسائل والردود",
     profile: "الملف الشخصي",
     profileAndSpeciesSettings: "إعدادات الملف والنوع",
+    organizationPosts: "منشورات المؤسسات",
     savedPosts: "المنشورات المحفوظة",
   },
   theme: {
@@ -1679,6 +1685,7 @@ addLocaleCatalog("pt", {
     messagesAndReplies: "Mensagens e respostas",
     profile: "Perfil",
     profileAndSpeciesSettings: "Perfil e configurações de espécie",
+    organizationPosts: "Publicações de organizações",
     savedPosts: "Publicações salvas",
   },
   theme: {
@@ -1915,6 +1922,7 @@ addLocaleCatalog("fr", {
     messagesAndReplies: "Messages et réponses",
     profile: "Profil",
     profileAndSpeciesSettings: "Profil et paramètres d'espèce",
+    organizationPosts: "Publications des organisations",
     savedPosts: "Publications enregistrées",
   },
   theme: {

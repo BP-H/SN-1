@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IoAdd, IoRemove, IoLocateOutline, IoClose, IoArrowForward, IoPause, IoPlay } from "react-icons/io5";
 import { creatorLink } from "@/utils/profileAddresses.mjs";
+import { EntryLabel } from "./WorldControls";
 import { useWorlds, postFlight } from "./WorldDirectory";
 import { arrange, atlasRenderer, colors, publicActivity } from "./atlas.mjs";
 import { clamp, surface } from "./folds.mjs";
@@ -172,7 +173,7 @@ export default function SocialConstellation({ graph, small = false, children }) 
           {current.connected_domain && <small>{current.connected_domain}</small>}
           {newest && (
             <a className="sn-jump" href={postFlight(newest)}>
-              Enter universe <IoArrowForward />
+              <EntryLabel>Enter universe</EntryLabel>
             </a>
           )}
           {related.length > 0 && (

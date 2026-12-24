@@ -4676,14 +4676,8 @@ def _build_supernova_menu_payload(db: Session, username: Optional[str] = None) -
     status_payload = _build_status_payload(db)
     network_payload = _build_network_payload(db, limit=60)
 
-    orgs = _collect_author_nodes(db, "company", limit=4)
     agents = _collect_author_nodes(db, "ai", limit=4)
 
-    if not orgs:
-        orgs = [
-            {"name": "superNova 2177 Inc.", "posts": 0, "type": "company"},
-            {"name": "AccessAI protocol node", "posts": 0, "type": "company"},
-        ]
     if not agents:
         agents = [
             {"name": "Weighted Vote Agent", "posts": 0, "type": "ai"},
@@ -4699,7 +4693,8 @@ def _build_supernova_menu_payload(db: Session, username: Optional[str] = None) -
         },
         "status": status_payload,
         "network": network_payload.get("metrics", {}),
-        "orgs": orgs,
+        # Preserve the legacy response shape. Posting does not establish affiliation.
+        "orgs": [],
         "agents": agents,
         "capabilities": [
             {"key": "weighted_voting", "label": "Tri-species weighted voting", "available": True},

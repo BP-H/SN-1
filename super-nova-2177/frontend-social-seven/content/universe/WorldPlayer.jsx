@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   IoClose,
   IoGitBranchOutline,
@@ -20,7 +20,7 @@ import WorldDirectory from "./WorldDirectory";
 import ProgramPlayer, { FilmPlayer } from "./ProgramPlayer";
 import { Formats, Studio, kindOf } from "./Studio";
 import { fly, readFrame } from "./flight.mjs";
-import { departMap } from "./passage.mjs";
+import { enterWorld } from "./passage.mjs";
 import { pilot } from "./pilot.mjs";
 import { lineage, sceneFor } from "./world.mjs";
 
@@ -121,6 +121,7 @@ export default function WorldPlayer({
   imageIndex = 0,
   author,
   preview = false,
+  trigger,
   onClose,
 }) {
   const dialog = useRef(null);
@@ -173,13 +174,14 @@ export default function WorldPlayer({
   const exit = useRef(onClose);
   exit.current = onClose;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
+    const origin = trigger.current;
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     element.showModal();
     window.dispatchEvent(new CustomEvent("supernova:video-play", { detail: { id: "flight" } }));
-    const endPassage = departMap(element);
+    const endPassage = enterWorld(element, origin);
     const handleBack = () => exit.current();
     let active = true;
     queueMicrotask(() => {
@@ -201,7 +203,7 @@ export default function WorldPlayer({
       window.dispatchEvent(new Event("supernova:show-header"));
       document.body.style.overflow = before;
     };
-  }, []);
+  }, [trigger]);
   useEffect(() => {
     if (preview) return;
     const controller = new AbortController();
@@ -284,6 +286,7 @@ export default function WorldPlayer({
         source={source}
         video={!images.length && !!media.video}
       />}
+      <div className="sn-iris" aria-hidden="true" />
       <div className="sn-hud">
         <button type="button" aria-label="Exit universe" onClick={onClose}>
           <IoClose />

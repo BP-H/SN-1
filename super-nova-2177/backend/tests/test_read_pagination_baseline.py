@@ -359,5 +359,25 @@ class ReadPaginationBaselineTests(unittest.TestCase):
         )
 
 
+class MenuAffiliations(unittest.TestCase):
+    def test_no_implicit_or_placeholder_affiliations(self):
+        probe = PROBE_PREAMBLE + textwrap.dedent(
+            """
+            from unittest.mock import patch
+
+            def authors(db, author_type, limit):
+                return [{"name": "An active author", "posts": 10, "type": author_type}]
+
+            with patch.object(backend_app, "_collect_author_nodes", return_value=[]):
+                empty = client.get("/supernova-menu").json()
+            with patch.object(backend_app, "_collect_author_nodes", side_effect=authors):
+                active = client.get("/supernova-menu").json()
+            result = [empty["orgs"], active["orgs"], active["agents"][0]["type"]]
+            print("READ_PAGINATION_BASELINE_RESULT=" + json.dumps(result))
+            """
+        )
+        self.assertEqual(run_probe(probe), [[], [], "ai"])
+
+
 if __name__ == "__main__":
     unittest.main()

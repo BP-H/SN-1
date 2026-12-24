@@ -75,7 +75,7 @@
   font-size: 18px;
   transition: background 0.2s;
 }
-.sn-sky button:hover,
+.sn-sky button:not(.sn-enter):hover,
 .sn-sky header a:hover {
   background: #3a3546;
 }
@@ -281,7 +281,7 @@
   }
   /* Leave room for the account picker even with long names or large counts. */
   .sn-sky {
-    --picker-width: clamp(88px, calc(100vw - 242px), 120px);
+    --picker-width: clamp(98px, calc(100vw - 242px), 120px);
   }
   .sn-sky header {
     max-width: calc(100% - 2 * var(--gap) - var(--picker-width) - 10px);
@@ -295,7 +295,8 @@
     top: 0;
     right: 0;
     width: var(--picker-width);
-    padding: 0 6px;
+    text-overflow: ellipsis;
+    padding: 0 4px;
     font-size: 12px;
   }
   .sn-tools button:nth-child(2) {
@@ -342,11 +343,6 @@
 :root[data-theme="light"] :is(.sn-sky header a,.sn-sky header button,.sn-tools button,.sn-demo > button:not(.sn-enter),.sn-focus > button):hover {
   color: var(--sn-action);
   background: white;
-}
-:root[data-theme="light"] .sn-sky .sn-demo button.sn-enter {
-  background: #f3ffd5;
-  color: #213303;
-  border-color: #ceff59;
 }
 /* On short screens keep the map controls accessible above the selection. */
 @media (max-height: 550px) and (max-width: 820px) {
