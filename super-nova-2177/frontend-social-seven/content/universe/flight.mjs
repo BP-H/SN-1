@@ -5,55 +5,63 @@ import { gatePosition } from "./pilot.mjs";
 import { starfield, starStream, wingTrails } from "./stardust.mjs";
 import { gridFromPixels, terrainFor } from "./world.mjs";
 
-// Reading a single small frame keeps video silent and bounds texture work.
-// Never fetch a visitor-provided link, iframe or arbitrary remote thumbnail.
+import { movingTexture } from "./movingTexture.mjs";
+
+// Sample the terrain and bake the spiral once. Only the reflected facets
+// need a moving texture, so playback never rebuilds the mesh or lens.
 export function readFrame(url, video, done) {
-  const media = video ? document.createElement("video") : new Image();
-  let finished = false;
-  const stop = () => {
-    finished = true;
-    media.onerror = media.onloadeddata = media.onload = null;
-    clearTimeout(timer);
-    if (video) {
-      media.removeAttribute("src");
-      media.load();
-    }
-  };
-  function finish(result) {
-    if (finished) return;
-    stop();
-    done(result);
-  }
-  const timer = setTimeout(() => finish(null), 9000);
-  function sample() {
+  let movie;
+  function sample(media) {
+    let grid;
     try {
-      const ratio = (media.videoWidth || media.naturalWidth) / (media.videoHeight || media.naturalHeight);
+      const width = media.naturalWidth || media.width;
+      const height = media.naturalHeight || media.height;
+      const ratio = clamp(width / height, 0.4, 2.4);
       const sheet = document.createElement("canvas");
-      const w = (sheet.width = Math.round(40 * Math.min(1, clamp(ratio, 0.4, 2.4))));
-      const h = (sheet.height = Math.round(40 / Math.max(1, clamp(ratio, 0.4, 2.4))));
+      const w = (sheet.width = Math.round(40 * Math.min(1, ratio)));
+      const h = (sheet.height = Math.round(40 / Math.max(1, ratio)));
       const context = sheet.getContext("2d");
       context.drawImage(media, 0, 0, w, h);
-      const grid = gridFromPixels(context.getImageData(0, 0, w, h).data, w, h);
-      const texture = document.createElement("canvas");
-      texture.width = w * 16;
-      texture.height = h * 16;
-      texture.getContext("2d").drawImage(media, 0, 0, texture.width, texture.height);
-      grid.texture = texture;
-      grid.lens = makeLens(texture, document.createElement("canvas"));
-      finish(grid);
+      grid = gridFromPixels(context.getImageData(0, 0, w, h).data, w, h);
+      if (video) {
+        grid.texture = media;
+        grid.refresh = movie.sync;
+      } else {
+        const texture = document.createElement("canvas");
+        texture.width = w * 16;
+        texture.height = h * 16;
+        texture.getContext("2d").drawImage(media, 0, 0, texture.width, texture.height);
+        grid.texture = texture;
+      }
+      grid.lens = makeLens(grid.texture, document.createElement("canvas"));
     } catch {
-      finish(null);
+      movie?.stop();
+      grid = null;
     }
+    done(grid);
   }
-  media.crossOrigin = "anonymous";
-  media.onerror = () => finish(null);
   if (video) {
-    media.muted = media.playsInline = true;
-    media.preload = "auto";
-    media.onloadeddata = sample;
-  } else media.onload = sample;
-  media.src = url;
-  return stop;
+    movie = movingTexture(url, sample, () => done(null));
+    return movie;
+  }
+  const image = new Image();
+  const timer = setTimeout(fail, 9000);
+  function stop() {
+    clearTimeout(timer);
+    image.onerror = image.onload = null;
+  }
+  function fail() {
+    stop();
+    done(null);
+  }
+  image.crossOrigin = "anonymous";
+  image.onerror = fail;
+  image.onload = () => {
+    stop();
+    sample(image);
+  };
+  image.src = url;
+  return { stop };
 }
 
 // Hinged wings in chase view. Rotate around the body, keeping paper ridges
@@ -133,6 +141,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
   const drawing = surface(
     canvas,
     (ctx, w, h, t, dt) => {
+      grid?.refresh?.();
       const entry = reduced || skipIntro ? 0 : clamp(1 - t / 1.28, 0, 1) ** 2;
       input.advance(dt);
       throttle += ((input.boost ? 1 : 0) - throttle) * (1 - Math.exp(-5 * dt));

@@ -92,9 +92,13 @@ html[data-theme="light"] .sn-world-toggle.is-on {
 .sn-options {
   color: var(--text-black);
   font-size: 13px;
-  border-left: 2px solid var(--pink);
-  padding: 2px 10px 7px;
-  background: linear-gradient(97deg, #ff397508, #7fa7ff08);
+  border: 1px solid var(--horizontal-line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--pink) 5%, transparent), transparent 70%);
+}
+.sn-options .sn-world-row:first-child {
+  margin-bottom: 8px;
 }
 .sn-world-row {
   display: flex;
@@ -109,10 +113,12 @@ html[data-theme="light"] .sn-world-toggle.is-on {
 }
 .sn-options button.sn-preview {
   gap: 5px;
-  color: var(--sn-action);
+  background: var(--pink);
+  color: var(--sn-on-solid);
+  border-radius: 99px;
   font-weight: 700;
-  min-height: 34px;
-  padding-inline: 5px;
+  min-height: 36px;
+  padding-inline: 12px;
 }
 .sn-options button.sn-preview:hover {
   text-decoration: underline;

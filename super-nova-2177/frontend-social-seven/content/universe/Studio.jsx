@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IoCodeSlashOutline, IoSparklesOutline, IoVideocamOutline } from "react-icons/io5";
+import { IoCodeSlashOutline, IoSparklesOutline } from "react-icons/io5";
 import { authHeaders } from "@/utils/authSession";
 import { onCreatorDomain, mainOrigin } from "@/utils/profileAddresses.mjs";
 import { starter } from "./program.mjs";
@@ -9,44 +9,6 @@ import "./studio.css";
 
 export const kindOf = (value) =>
   value?.film ? "film" : typeof value?.program === "string" ? "game" : "flight";
-
-export function Formats({ value, onChange, video, disabled }) {
-  const kind = kindOf(value);
-  const previous = useRef("");
-  return (
-    <div role="group" aria-label="World type" className="sn-formats">
-      {[["flight", "Flight"], ["game", "Program"], ...(video ? [["film", "Film"]] : [])].map(
-        ([key, label]) => (
-          <button
-            type="button"
-            key={key}
-            disabled={disabled}
-            aria-pressed={kind === key}
-            onClick={() => {
-              if (kind === key) return;
-              if (kind === "game") previous.current = value.program;
-              const change = { ...value };
-              delete change.program;
-              delete change.film;
-              if (key === "game") change.program = previous.current || starter;
-              if (key === "film") change.film = true;
-              onChange(change);
-            }}
-          >
-            {key === "game" ? (
-              <IoCodeSlashOutline />
-            ) : key === "film" ? (
-              <IoVideocamOutline />
-            ) : (
-              <IoSparklesOutline />
-            )}
-            {label}
-          </button>
-        ),
-      )}
-    </div>
-  );
-}
 
 async function ask(path, kind, body, signal) {
   const response = await fetch("/api/agent/ai/world/" + path + "?kind=" + kind, {
@@ -76,48 +38,87 @@ function cost(model) {
     : rate(model.input) + " input · " + rate(model.output) + " output per 1M tokens";
 }
 
-export function Studio({ value, onProgram, onClip, locked = false, onBusy }) {
-  const kind = kindOf(value);
+// Only rendering fields are replaced. Never copy private instructions, a model
+// choice or an old fork permission into a public draft when undoing an edit.
+function rendering(world) {
+  if (world.film) return { film: true };
+  if (typeof world.program === "string") return { program: world.program };
+  return {};
+}
+
+export function Studio({ value, onChange, onClip, video, locked = false, onBusy }) {
+  const [tools, expand] = useState("");
+  const [previous, save] = useState(null);
   const [models, list] = useState([]);
   const [selected, pick] = useState("");
   const [search, filter] = useState("");
-  const matches = models.filter((m) =>
-    (m.id + " " + m.name).toLowerCase().includes(search.trim().toLowerCase()),
-  );
   const [prompt, edit] = useState("");
   const [status, report] = useState("");
   const [error, warn] = useState("");
   const [reload, refresh] = useState(0);
-  const [previous, save] = useState(null);
   const [ticket, remember] = useState("");
   const pending = useRef(null);
-  const model = models.find((m) => m.id === selected);
-  const film = kind === "film";
+  const clipTarget = useRef(onClip);
+  const canAttach = !!onClip;
+  const ai = tools === "ai";
+  const code = tools === "code";
+  const programmed = typeof value.program === "string";
   const busy = Boolean(status);
   const account = (onCreatorDomain() ? mainOrigin : "") + "/settings/ai-delegates#connection";
-  const canGenerate = !film || Boolean(onClip);
+  const matches = models.filter((m) =>
+    (m.id + " " + m.name + " " + m.group).toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const model = matches.find((m) => m.key === selected);
+  const film = !!ticket || model?.kind === "film";
+  const replace = (next, undo = false) => {
+    const world = { ...value };
+    delete world.program;
+    delete world.film;
+    save(undo ? null : rendering(value));
+    onChange({ ...world, ...next });
+  };
+  const setProgram = (program) => (programmed ? onChange({ ...value, program }) : replace({ program }));
+
   useEffect(() => {
-    if (!canGenerate) return;
+    clipTarget.current = onClip;
+  }, [onClip]);
+  useEffect(() => {
+    if (!ai || ticket) return;
     const abort = new AbortController();
     warn("");
+    list([]);
+    pick("");
+    filter("");
     if (onCreatorDomain() || !authHeaders({}).Authorization) {
       warn("Connect your OpenRouter account in AI Genesis.");
       return;
     }
-    ask("models", kind, {}, abort.signal)
-      .then(({ models }) => {
-        if (abort.signal.aborted) return;
+    // Keep the other catalog usable if one capability is unavailable.
+    const kinds = canAttach ? ["game", "film"] : ["game"];
+    Promise.allSettled(
+      kinds.map(async (kind) => {
+        const { models } = await ask("models", kind, {}, abort.signal);
         if (!models?.length) throw new Error("No compatible models available.");
-        list(models);
-      })
-      .catch((e) => {
-        if (!abort.signal.aborted) warn(e.message);
-      });
+        return models.map((m) => ({
+          ...m,
+          kind,
+          key: kind + ":" + m.id,
+          group: kind === "film" ? "Video" : "Interactive code",
+        }));
+      }),
+    ).then((results) => {
+      if (abort.signal.aborted) return;
+      const choices = results.flatMap((result) => result.value || []);
+      list(choices);
+      if (!choices.length) warn(results[0].reason.message);
+      else if (results.some((result) => result.status === "rejected")) warn("Some models couldn’t load.");
+    });
     return () => abort.abort();
-  }, [kind, canGenerate, reload]);
+  }, [ai, canAttach, reload, ticket]);
   useEffect(() => () => pending.current?.abort(), []);
   async function generate(resume = false) {
-    if (pending.current || locked || (!resume && (!model || !prompt.trim()))) return;
+    if (pending.current || locked || (film && !canAttach) || (!resume && (!model || !prompt.trim())))
+      return;
     const c = new AbortController();
     pending.current = c;
     onBusy(true);
@@ -128,11 +129,11 @@ export function Studio({ value, onProgram, onClip, locked = false, onBusy }) {
         ? { ticket }
         : await ask(
             "draft",
-            kind,
+            model.kind,
             {
               model: model.id,
               prompt: prompt.trim(),
-              ...(!film && value.program !== starter && { program: value.program }),
+              ...(!film && programmed && value.program !== starter && { program: value.program }),
             },
             c.signal,
           );
@@ -148,8 +149,12 @@ export function Studio({ value, onProgram, onClip, locked = false, onBusy }) {
           output = await ask("clip", "film", { ticket: token }, c.signal);
           if (output instanceof File) {
             if (!c.signal.aborted) {
-              onClip(output);
+              if (!clipTarget.current) {
+                throw new Error("Remove the other attachment, then check the video job again.");
+              }
+              clipTarget.current(output);
               remember("");
+              expand("");
               edit("");
             }
             return;
@@ -159,8 +164,8 @@ export function Studio({ value, onProgram, onClip, locked = false, onBusy }) {
       }
       if (!output.program) throw new Error("No program returned.");
       if (!c.signal.aborted) {
-        save(value.program);
-        onProgram(output.program);
+        replace({ program: output.program });
+        expand("code");
         edit("");
       }
     } catch (e) {
@@ -173,20 +178,48 @@ export function Studio({ value, onProgram, onClip, locked = false, onBusy }) {
       }
     }
   }
-  if (film && !onClip) return <p>Play the post’s uploaded video as a full-screen loop.</p>;
   return (
     <div className="sn-studio">
-      {!film && (
-        <details>
-          <summary>Edit JavaScript</summary>
+      <div className="sn-studio-tools">
+        <button
+          type="button"
+          aria-expanded={ai}
+          disabled={locked || busy || !!ticket}
+          onClick={() => expand(ai ? "" : "ai")}
+        >
+          <IoSparklesOutline aria-hidden="true" /> Create with AI
+        </button>
+        <button
+          type="button"
+          aria-expanded={code}
+          disabled={locked || busy || !!ticket}
+          onClick={() => expand(code ? "" : "code")}
+        >
+          <IoCodeSlashOutline aria-hidden="true" /> Edit code
+        </button>
+      </div>
+      {video && !programmed && (
+        <label className="sn-cinema">
+          <input
+            type="checkbox"
+            checked={!!value.film}
+            disabled={locked || busy}
+            onChange={(event) => replace(event.target.checked ? { film: true } : {})}
+          />
+          Play full screen instead of in the folds
+        </label>
+      )}
+      {code && (
+        <div className="sn-editor">
+          {!programmed && <p>Edit the example or choose Use starter to apply it.</p>}
           <textarea
             className="sn-source"
             aria-label="World program"
             spellCheck={false}
             maxLength={24000}
             disabled={locked || busy}
-            value={value.program}
-            onChange={(e) => onProgram(e.target.value)}
+            value={value.program ?? starter}
+            onChange={(e) => setProgram(e.target.value)}
           />
           <p>
             Define frame with w, h, t, dt, x, y, down, tap and keys. Time is in seconds. The program runs
@@ -203,128 +236,164 @@ text(message,x,y,size,color)
 photo(x,y,width,height)`}</pre>
             <p>
               Use #RRGGBB or #RRGGBBAA colors. Draw up to 600 items per frame. Read keys.ArrowLeft or
-              keys.KeyW for controls. Use photo to draw the selected post image.
+              keys.KeyW for controls. Use photo to draw the post image or current video frame.
             </p>
           </details>
-          <button
-            type="button"
-            disabled={locked || busy}
-            onClick={() => {
-              save(value.program);
-              onProgram(starter);
-            }}
-          >
-            Load starter
-          </button>
-        </details>
+
+          <div className="sn-editor-actions">
+            <button
+              type="button"
+              disabled={locked || busy || value.program === starter}
+              onClick={() => replace({ program: starter })}
+            >
+              {programmed ? "Load starter" : "Use starter"}
+            </button>
+            {programmed && (
+              <button
+                type="button"
+                disabled={locked || busy}
+                onClick={() => {
+                  replace({});
+                  expand("");
+                }}
+              >
+                Use origami
+              </button>
+            )}
+          </div>
+        </div>
       )}
-      {!film && previous !== null && (
+      {previous && (!previous.film || video) && !ticket && (
         <button
           type="button"
+          className="sn-undo"
           disabled={locked || busy}
           onClick={() => {
-            onProgram(previous);
-            save(null);
+            replace(previous, true);
+            expand(typeof previous.program === "string" ? "code" : "");
           }}
         >
           Undo replacement
         </button>
       )}
-      <textarea
-        rows="2"
-        maxLength={3000}
-        aria-label="Private instructions"
-        disabled={busy || locked}
-        placeholder={film ? "Describe a short film…" : "Build a game, change the physics, invent new rules…"}
-        value={prompt}
-        onChange={(e) => edit(e.target.value)}
-      />
-      {models.length > 0 && (
-        <>
-          {models.length > 8 && (
-            <input
-              type="search"
-              aria-label="Find a model"
-              placeholder="Search by provider or model"
-              value={search}
-              disabled={busy || locked}
-              onChange={(e) => {
-                filter(e.target.value);
-                pick("");
-              }}
-            />
+      {ai && (
+        <div className="sn-editor">
+          <p>Private instructions · sent to your model when you generate</p>
+          <textarea
+            rows="2"
+            maxLength={3000}
+            aria-label="Private instructions"
+            disabled={busy || locked || !!ticket}
+            placeholder="What should happen in this universe?"
+            value={prompt}
+            onChange={(e) => edit(e.target.value)}
+          />
+          {!ticket && models.length > 0 && (
+            <>
+              {models.length > 8 && (
+                <input
+                  type="search"
+                  aria-label="Find a model"
+                  placeholder="Find a model"
+                  disabled={locked || busy}
+                  value={search}
+                  onChange={(e) => {
+                    filter(e.target.value);
+                    pick("");
+                  }}
+                />
+              )}
+              <select
+                aria-label="Generation model"
+                value={selected}
+                disabled={busy || locked}
+                onChange={(e) => pick(e.target.value)}
+              >
+                <option value="">{matches.length ? "Choose a model" : "No models found"}</option>
+                {["Interactive code", "Video"].map((group) => {
+                  const options = matches.filter((m) => m.group === group);
+                  return options.length ? (
+                    <optgroup key={group} label={group}>
+                      {options.map((m) => (
+                        <option value={m.key} key={m.key}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null;
+                })}
+              </select>
+              {model && (
+                <p>
+                  {cost(model)} ·{" "}
+                  <a target="_blank" rel="noopener noreferrer" href={"https://openrouter.ai/" + model.id}>
+                    Rates ↗
+                  </a>
+                </p>
+              )}
+              <p>
+                {film
+                  ? "The clip becomes your post’s video. "
+                  : programmed && value.program !== starter && "Your edited code goes to the model too. "}
+                Generate uses your OpenRouter credits.
+              </p>
+            </>
           )}
-          <select
-            aria-label="Generation model"
-            value={selected}
-            disabled={busy || locked}
-            onChange={(e) => pick(e.target.value)}
-          >
-            <option value="">{matches.length ? "Choose model · newest first" : "No models found"}</option>
-            {matches.map((m) => (
-              <option value={m.id} key={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-          {model && (
-            <p>
-              {cost(model)} ·{" "}
-              <a target="_blank" rel="noopener noreferrer" href={"https://openrouter.ai/" + model.id}>
-                Rates ↗
-              </a>
+          {ticket && !canAttach && <p>Remove the other attachment to collect your video.</p>}
+          {(models.length > 0 || ticket) && (
+            <div className="sn-generate">
+              {ticket && !busy ? (
+                <button type="button" disabled={locked || !canAttach} onClick={() => generate(true)}>
+                  Check video job
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || locked || !model || !prompt.trim() || (film && !canAttach)}
+                  onClick={() => generate()}
+                >
+                  <IoSparklesOutline />
+                  {status || (film ? "Generate video" : "Generate program")}
+                </button>
+              )}
+              {ticket && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    pending.current?.abort();
+                    pending.current = null;
+                    onBusy(false);
+                    report("");
+                    if (!busy) remember("");
+                    warn("The provider may still finish and charge for the submitted job.");
+                  }}
+                >
+                  {busy ? "Stop checking" : "Dismiss job"}
+                </button>
+              )}
+            </div>
+          )}
+          {!models.length && !ticket && !error && <p role="status">Looking up models…</p>}
+          {error && (
+            <p role={error.startsWith("Connect") ? "status" : "alert"}>
+              {error.startsWith("Connect") ? (
+                <>
+                  Use your credits for AI generation.{" "}
+                  <a href={account} target="_blank" rel="noopener noreferrer">
+                    Connect in AI Genesis ↗
+                  </a>
+                </>
+              ) : (
+                error
+              )}{" "}
+              {!ticket && (
+                <button type="button" disabled={busy} onClick={() => refresh((n) => n + 1)}>
+                  Retry
+                </button>
+              )}
             </p>
           )}
-          <p>
-            {film
-              ? "Only your instructions go to the video provider."
-              : "Your instructions and edited code go to the model."}{" "}
-            Uses your OpenRouter credits.
-          </p>
-          <div className="sn-generate">
-            {ticket && !busy ? (
-              <button type="button" disabled={locked} onClick={() => generate(true)}>
-                Check video job
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busy || locked || !model || !prompt.trim()}
-                onClick={() => generate()}
-              >
-                <IoSparklesOutline />
-                {status || (film ? "Generate video" : "Generate program")}
-              </button>
-            )}
-            {ticket && (
-              <button
-                type="button"
-                onClick={() => {
-                  pending.current?.abort();
-                  pending.current = null;
-                  onBusy(false);
-                  report("");
-                  if (!busy) remember("");
-                  warn("The provider may still finish and charge for the submitted job.");
-                }}
-              >
-                {busy ? "Stop checking" : "Dismiss job"}
-              </button>
-            )}
-          </div>
-        </>
-      )}
-      {!models.length && !error && <p role="status">Looking up models…</p>}
-      {error && (
-        <p role={error.startsWith("Connect") ? "status" : "alert"}>
-          {error.startsWith("Connect") ? "Use your credits for AI generation." : error}{" "}
-          <a href={account} target="_blank" rel="noopener noreferrer">
-            Connect in AI Genesis ↗
-          </a>{" "}
-          <button type="button" disabled={busy} onClick={() => refresh((n) => n + 1)}>
-            Retry
-          </button>
-        </p>
+        </div>
       )}
     </div>
   );

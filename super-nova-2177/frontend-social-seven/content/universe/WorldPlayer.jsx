@@ -13,12 +13,12 @@ import {
   IoLayersOutline,
 } from "react-icons/io5";
 import { useUser } from "@/content/profile/UserContext";
-import { absoluteApiUrl, API_BASE_URL } from "@/utils/apiBase";
+import { API_BASE_URL } from "@/utils/apiBase";
 import { authHeaders } from "@/utils/authSession";
 import { mainOrigin, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import WorldDirectory from "./WorldDirectory";
-import ProgramPlayer, { FilmPlayer } from "./ProgramPlayer";
-import { Formats, Studio, kindOf } from "./Studio";
+import ProgramPlayer, { FilmPlayer, localAsset } from "./ProgramPlayer";
+import { Studio, kindOf } from "./Studio";
 import { fly, readFrame } from "./flight.mjs";
 import { enterWorld } from "./passage.mjs";
 import { pilot } from "./pilot.mjs";
@@ -27,6 +27,7 @@ import { lineage, sceneFor } from "./world.mjs";
 function Flight({ scene, source, video, paused, boost, skipIntro, editing, onSteer }) {
   const canvas = useRef(null);
   const renderer = useRef(null);
+  const texture = useRef(null);
   const [input] = useState(pilot);
   const blocked = paused || editing;
   const [status, report] = useState("");
@@ -34,23 +35,20 @@ function Flight({ scene, source, video, paused, boost, skipIntro, editing, onSte
   useEffect(() => {
     const flight = fly(canvas.current, scene, input, null, () => score((n) => n + 1), skipIntro);
     renderer.current = flight;
-    let stop;
     if (source) {
       report("Folding media…");
-      const url = absoluteApiUrl(source);
-      const trusted =
-        url.startsWith("blob:") ||
-        (!video && /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(url)) ||
-        new URL(url, location.href).origin === new URL(API_BASE_URL, location.href).origin;
-      if (trusted)
-        stop = readFrame(url, video, (grid) => {
+      const inline = !video && /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(source);
+      const url = inline ? source : localAsset(source);
+      if (url)
+        texture.current = readFrame(url, video, (grid) => {
           if (grid) flight.changeFrame(grid);
           report(grid ? "" : "Frame unavailable · Using post text");
         });
       else report("External media · Using post text");
     }
     return () => {
-      stop?.();
+      texture.current?.stop();
+      texture.current = null;
       flight.destroy();
       input.stop();
     };
@@ -58,7 +56,8 @@ function Flight({ scene, source, video, paused, boost, skipIntro, editing, onSte
   }, [scene, source, video, skipIntro, input]);
   useEffect(() => {
     renderer.current.pause(paused);
-  }, [paused, scene]);
+    texture.current?.pause?.(paused);
+  }, [paused, scene, source, video, skipIntro]);
   useEffect(() => {
     input.boost = boost;
   }, [boost, input]);
@@ -155,7 +154,7 @@ export default function WorldPlayer({
   const film = playing.film;
   const classic = !film && !program;
   const title = classic ? "" : playing.prompt || (film ? "Cinema" : "Interactive world");
-  const summary = prompt.trim() || (custom ? film ? "Film" : "Interactive world" : "");
+  const summary = prompt.trim() || (custom ? editing.film ? "Film" : "Interactive world" : "");
   const playable = !!summary && editing.program?.trim() !== "" && !generating && !busy;
   const sceneKey = JSON.stringify([
     text + " " + (media.link || ""),
@@ -280,7 +279,7 @@ export default function WorldPlayer({
       onKeyDown={(e) => e.stopPropagation()}
     >
       {program ? <ProgramPlayer key={choice + ":" + index + ":" + program} program={program}
-          source={images[index]} paused={paused || panel || browsing} />
+          source={source} video={!images.length && !!media.video} paused={paused || panel || browsing} />
         : film ? <FilmPlayer source={media.video} paused={paused || panel || browsing} onPause={pause} />
         : <Flight
         key={sceneKey + index}
@@ -392,16 +391,12 @@ export default function WorldPlayer({
             {chain.map((item, i) => (
               <li key={item.id || 0}>
                 <b>{i ? `#${item.id} @${item.creator}` : `Original @${author}`}</b>{" "}
-                {item.prompt || "Origami flight"}
+                {item.prompt || (item.film ? "Film" : item.program ? "Interactive world" : "Origami flight")}
               </li>
             ))}
           </ol>
           {current.allow_forks ? (
             <>
-              <Formats value={editing} disabled={generating || busy} video={!!media.video && !/^https?:/i.test(media.video)}
-                onChange={next=>{setDraft(next);tryLayer("");}}/>
-              {custom && <Studio key={kindOf(editing)} value={editing} onBusy={generate} locked={busy || generating}
-                onProgram={program=>{setDraft({...editing,program});tryLayer("");}}/>}
               <label htmlFor="sn-flight-prompt">{custom?"Public fork title":"Add a layer"}</label>
               <input
                 id="sn-flight-prompt"
@@ -420,6 +415,9 @@ export default function WorldPlayer({
                   }
                 }}
               />
+              <Studio value={editing} locked={generating || busy} onBusy={generate}
+                video={!!media.video && !/^https?:/i.test(media.video)}
+                onChange={next => { setDraft(next); tryLayer(""); }} />
               {!custom && <><div className="sn-picks">
                 {["Ice city", "Gold ocean", "Neon forest", "Moon orbit"].map((p) => (
                   <button type="button" key={p} onClick={() => edit(p)}>
