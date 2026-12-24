@@ -1,18 +1,14 @@
 import { IoBagHandleOutline, IoStorefrontOutline } from "react-icons/io5";
 import Link from "next/link";
-import { Playfair_Display } from "next/font/google";
+import "@fontsource-variable/playfair-display/wght.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
 import { availability, editionLabel } from "./catalog";
 import "./shop.css";
-
-const display = Playfair_Display({
-  subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"],
-  variable: "--edition-face", display: "swap", preload: false,
-});
 
 export function Frame({ children, shop, receipt = false, manage = false, collection = false }) {
   if (manage) return <div className="edition-shell edition-social">{children}</div>;
   if (!receipt) return (
-    <div className={`edition-shell edition-social edition-gallery ${display.variable}`}>
+    <div className="edition-shell edition-social edition-gallery">
       <nav aria-label="Shop navigation" className="edition-subnav">
         {collection ? <strong><IoBagHandleOutline />{shop && !shop.official ? "Creator shop" : "Shop"}</strong> :
           <Link href={shop?.path || "/shop"}><IoBagHandleOutline />{shop ? "Back to collection" : "Browse shop"}</Link>}

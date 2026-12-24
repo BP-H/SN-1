@@ -1,8 +1,8 @@
-"""Post-bound origami worlds. Only structured scene inputs ever reach the renderer."""
+"""Post worlds. Program text is inert storage, never executed by the server."""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import func, text
 
 from .profile_domains import connected_domains
@@ -15,6 +15,14 @@ class World(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     prompt: str = Field("", max_length=240)
     allow_forks: bool = False
+    program: Optional[str] = Field(None, min_length=1, max_length=24000)
+    film: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def one_renderer(self):
+        if self.program and self.film:
+            raise ValueError("Choose one renderer.")
+        return self
 
 
 class Fork(World):
@@ -28,11 +36,11 @@ def new_world(value, kind):
     if kind not in ("post", "decision"):
         raise HTTPException(422, "Add a decision world before publishing.")
     try:
-        if len(value) <= 4096:
-            return World.model_validate_json(value).model_dump()
+        if len(value) <= 100000:
+            return World.model_validate_json(value).model_dump(exclude_none=True)
     except (ValidationError, ValueError):
         pass
-    raise HTTPException(422, "Use a world prompt of up to 240 characters.")
+    raise HTTPException(422, "Check the world format, 240-character description and 24,000-character program limit.")
 
 
 def create_world_router(get_db, get_user, proposal, payload_dict):
@@ -95,7 +103,9 @@ def create_world_router(get_db, get_user, proposal, payload_dict):
             raise HTTPException(403, "Only the author can add a world to this post.")
         if "world" in data:
             raise HTTPException(409, "A world already exists. Reopen the post.")
-        updated = {**data, "world": body.model_dump()}
+        if body.film and not getattr(row, "video", None):
+            raise HTTPException(422, "A film needs an uploaded video.")
+        updated = {**data, "world": body.model_dump(exclude_none=True)}
         row.payload = updated
         db.commit()
         return tree(updated)
@@ -103,6 +113,8 @@ def create_world_router(get_db, get_user, proposal, payload_dict):
     @router.post(path + "/forks", status_code=201)
     def fork_world(pid: int, body: Fork, user=Depends(member), db=Depends(get_db)):
         row, data = read(db, pid, True)
+        if body.film and not getattr(row, "video", None):
+            raise HTTPException(422, "A film needs an uploaded video.")
         current = tree(data)
         forks = current["forks"]
         if body.parent > len(forks):
@@ -116,7 +128,7 @@ def create_world_router(get_db, get_user, proposal, payload_dict):
         if sum(f["creator_id"] == user.id for f in forks) >= 8:
             raise HTTPException(409, "You already have eight forks on this post.")
         branch = {
-            **body.model_dump(), "id": len(forks) + 1, "depth": depth,
+            **body.model_dump(exclude_none=True), "id": len(forks) + 1, "depth": depth,
             "creator": user.username, "creator_id": user.id,
             "allow_forks": body.allow_forks and depth < MAX_DEPTH,
         }

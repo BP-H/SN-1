@@ -93,7 +93,7 @@
   padding-block: clamp(1.3rem, 3.4vw, 3.5rem);
 }
 .edition-gallery :is(h1,h2) {
-  font-family: var(--edition-face), Georgia, serif;
+  font-family: "Playfair Display Variable", Georgia, serif;
   font-weight: 700;
   letter-spacing: -.028em;
   line-height: 1.12;

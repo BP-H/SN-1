@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { IoArrowForward, IoGitBranchOutline, IoPlay } from "react-icons/io5";
 import { API_BASE_URL } from "@/utils/apiBase";
 import { authHeaders } from "@/utils/authSession";
+import { Formats, Studio, kindOf } from "./Studio";
 import "./world.css";
 
 const Player = dynamic(() => import("./WorldPlayer"), {
@@ -30,13 +31,14 @@ export function Mark() {
   );
 }
 
-export function WorldLaunch({ auto = false, onExit, label = "Enter universe", forkIcon = false, ...props }) {
+export function WorldLaunch({ auto = false, onExit, label = "Enter universe", disabled = false, forkIcon = false, ...props }) {
   const [open, show] = useState(auto);
   return (
     <>
       <button
         type="button"
         className={props.preview && label === "Preview universe" ? "sn-preview" : "sn-enter"}
+        disabled={disabled}
         aria-label={label}
         aria-description={forkIcon ? "Open to forks" : undefined}
         title={forkIcon ? "Open to forks" : undefined}
@@ -91,21 +93,28 @@ export function WorldToggle({ value, onChange, attach = false, disabled = false 
   );
 }
 
-export function WorldOptions({ value, onChange, disabled = false, ...post }) {
+export function WorldOptions({ value, onChange, onClip, onBusy, disabled = false, ...post }) {
   if (!value) return null;
+  const kind=kindOf(value);
+  const video=post.media?.video;
+  const uploaded=video && !/^https?:/i.test(video);
+  const invalid=(value.film && !uploaded) || (kind==="game" && !value.program.trim());
   return (
     <section className="sn-options" aria-label="Universe settings">
       <div className="sn-world-row">
-        <strong>Origami flight</strong>
-        <WorldLaunch preview label="Preview universe" world={value} {...post} />
+        <strong>{kind==="flight"?"Origami flight":kind==="game"?"Game or simulation":"Cinema"}</strong>
+        <WorldLaunch preview disabled={invalid || disabled} label="Preview universe" world={value} {...post} />
       </div>
+      <Formats value={value} onChange={onChange} video={onClip || uploaded} disabled={disabled}/>
+      {kind!=="flight" && <Studio key={kind} value={value} onBusy={onBusy} locked={disabled}
+        onClip={uploaded?undefined:onClip} onProgram={program=>onChange({...value,program})}/>}
       <input
         type="text"
         disabled={disabled}
         aria-label="World prompt"
         maxLength={240}
         value={value.prompt}
-        placeholder="Optional prompt · pink orbit, ice city…"
+        placeholder={kind==="flight"?"Optional prompt · pink orbit, ice city…":"Public world title (optional)"}
         onChange={(e) => onChange({ ...value, prompt: e.target.value })}
       />
       <div className="sn-world-row">
@@ -119,7 +128,7 @@ export function WorldOptions({ value, onChange, disabled = false, ...post }) {
           />
           Allow forks
         </label>
-        <span>Public world &amp; prompt</span>
+        <span>{kind==="game"?"Public code & title":kind==="film"?"Public clip & title":"Public world & prompt"}</span>
       </div>
       <p>Fork settings lock when published.{value.allow_forks && " Copies keep your original intact."}</p>
     </section>
@@ -130,6 +139,7 @@ export function PostWorld({ media, id, owner, detail, world, onPublish, overlay,
   const [value, set] = useState(null);
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const cache = useQueryClient();
   const jump =
     detail &&
@@ -170,11 +180,11 @@ export function PostWorld({ media, id, owner, detail, world, onPublish, overlay,
   }
   return (
     <div className="sn-attach">
-      <WorldToggle value={value} onChange={set} attach disabled={busy} />
-      <WorldOptions value={value} onChange={set} disabled={busy} media={media} {...post} />
+      <WorldToggle value={value} onChange={set} attach disabled={busy || generating} />
+      <WorldOptions value={value} onChange={set} onBusy={setGenerating} disabled={busy || generating} media={media} {...post} />
       {value && (
         <>
-          <button type="button" disabled={busy} onClick={attach}>
+          <button type="button" disabled={busy || generating || value.program?.trim()===""} onClick={attach}>
             {busy ? "Publishing…" : "Publish universe"}
           </button>
         </>

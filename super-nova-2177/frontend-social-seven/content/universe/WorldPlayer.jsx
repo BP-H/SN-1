@@ -17,6 +17,8 @@ import { absoluteApiUrl, API_BASE_URL } from "@/utils/apiBase";
 import { authHeaders } from "@/utils/authSession";
 import { mainOrigin, onCreatorDomain } from "@/utils/profileAddresses.mjs";
 import WorldDirectory from "./WorldDirectory";
+import ProgramPlayer, { FilmPlayer } from "./ProgramPlayer";
+import { Formats, Studio, kindOf } from "./Studio";
 import { fly, readFrame } from "./flight.mjs";
 import { departMap } from "./passage.mjs";
 import { pilot } from "./pilot.mjs";
@@ -126,6 +128,9 @@ export default function WorldPlayer({
   const [choice, choose] = useState(0);
   const [panel, toggle] = useState(false);
   const [prompt, edit] = useState("");
+  const [draft, setDraft] = useState(null);
+  const [generating, generate] = useState(false);
+  const [tested, markTested] = useState(null);
   const [permit, allow] = useState(false);
   const [trying, tryLayer] = useState("");
   const [error, warn] = useState("");
@@ -142,6 +147,15 @@ export default function WorldPlayer({
   const url = `${API_BASE_URL}/proposals/${id}/world`;
   const chain = lineage(tree, choice);
   const current = chain.at(-1);
+  const editing = draft ?? current;
+  const custom = kindOf(editing) !== "flight";
+  const playing = trying ? editing : current;
+  const program = playing.program;
+  const film = playing.film;
+  const classic = !film && !program;
+  const title = classic ? "" : playing.prompt || (film ? "Cinema" : "Interactive world");
+  const summary = prompt.trim() || (custom ? film ? "Film" : "Interactive world" : "");
+  const playable = !!summary && editing.program?.trim() !== "" && !generating && !busy;
   const sceneKey = JSON.stringify([
     text + " " + (media.link || ""),
     ...chain.map((item) => item.prompt),
@@ -152,10 +166,10 @@ export default function WorldPlayer({
     return sceneFor(sourceText, prompts);
   }, [sceneKey]);
   useEffect(() => {
-    if (!panel || !current.allow_forks) return;
+    if (!panel || !current.allow_forks || custom) return;
     const timer = setTimeout(() => tryLayer(prompt.trim()), 480);
     return () => clearTimeout(timer);
-  }, [prompt, panel, current.allow_forks]);
+  }, [prompt, panel, current.allow_forks, custom]);
   const exit = useRef(onClose);
   exit.current = onClose;
 
@@ -206,6 +220,8 @@ export default function WorldPlayer({
   function switchTo(next) {
     speed(false);
     choose(next);
+    setDraft(null);
+    markTested(null);
     edit("");
     allow(false);
     tryLayer("");
@@ -213,8 +229,9 @@ export default function WorldPlayer({
     warn("");
   }
   async function fork() {
-    if (!prompt.trim() || !current.allow_forks || busy) return;
-    const body = { parent: choice, prompt: prompt.trim(), allow_forks: permit };
+    if (!playable || !current.allow_forks || (custom && tested!==editing)) return;
+    const body = { parent: choice, prompt: summary, allow_forks: permit,
+      ...(editing.program ? {program:editing.program} : editing.film ? {film:true} : {}) };
     if (preview) {
       const next = tree.forks.length + 1;
       update({ ...tree, forks: [...tree.forks, { ...body, id: next, creator: "You", allow_forks: true }] });
@@ -253,7 +270,10 @@ export default function WorldPlayer({
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <Flight
+      {program ? <ProgramPlayer key={choice + ":" + index + ":" + program} program={program}
+          source={images[index]} paused={paused || panel || browsing} />
+        : film ? <FilmPlayer source={media.video} paused={paused || panel || browsing} onPause={pause} />
+        : <Flight
         key={sceneKey + index}
         scene={scene}
         skipIntro={!!trying}
@@ -263,7 +283,7 @@ export default function WorldPlayer({
         boost={boost}
         source={source}
         video={!images.length && !!media.video}
-      />
+      />}
       <div className="sn-hud">
         <button type="button" aria-label="Exit universe" onClick={onClose}>
           <IoClose />
@@ -273,7 +293,7 @@ export default function WorldPlayer({
             {preview ? "Local preview" : `@${author}`} ·{" "}
             {trying ? "Draft" : choice ? "Fork " + choice : "Original"}
           </small>
-          <h2>{scene.name}</h2>
+          <h2>{title || scene.name}</h2>
         </div>
         <button
           type="button"
@@ -284,12 +304,12 @@ export default function WorldPlayer({
         </button>
       </div>
       <div className="sn-pilot">
-        {!panel && (paused || !steered) && (
+        {classic && !panel && (paused || !steered) && (
           <p className="sn-hint">{paused ? "Flight paused" : <>Drag anywhere <span>or use arrow keys </span>to fly through the gates</>}</p>
         )}
         <div>
           {!trying && <WorldDirectory current={id} onBrowse={setBrowsing} />}
-          <button type="button" aria-label="Boost" aria-pressed={boost}
+          {classic && <button type="button" aria-label="Boost" aria-pressed={boost}
             title={boost ? "Return to cruising speed" : "Boost speed"}
             onPointerDown={(e) => {
               // A secondary finger does not reliably generate a synthetic click.
@@ -306,8 +326,8 @@ export default function WorldPlayer({
               secondaryBoost.current = null;
             }}>
             <IoFlashOutline />
-          </button>
-          {images.length > 1 && (
+          </button>}
+          {!film && images.length > 1 && (
             <button type="button" aria-label="Next image" onClick={() => show((index + 1) % images.length)}>
               {index + 1}/{images.length}
               <IoChevronForward />
@@ -318,13 +338,15 @@ export default function WorldPlayer({
               type="button"
               onClick={() => {
                 tryLayer("");
+                setDraft(null);
+                markTested(null);
                 edit("");
               }}
             >
               Undo
             </button>
           )}
-          <button type="button" className="sn-solid" aria-expanded={panel} onClick={() => toggle(!panel)}>
+          <button type="button" className="sn-solid" disabled={generating || busy} aria-expanded={panel} onClick={() => toggle(!panel)}>
             {panel ? <IoClose /> : current.allow_forks ? <IoGitBranchOutline /> : <IoLayersOutline />}
             {panel
               ? "Close"
@@ -344,6 +366,7 @@ export default function WorldPlayer({
             <small>{preview ? "Private preview" : "Public worlds"}</small>
             <select
               aria-label="Choose a world"
+              disabled={generating || busy}
               value={choice}
               onChange={(e) => switchTo(Number(e.target.value))}
             >
@@ -365,24 +388,29 @@ export default function WorldPlayer({
           </ol>
           {current.allow_forks ? (
             <>
-              <label htmlFor="sn-flight-prompt">Add a layer</label>
+              <Formats value={editing} disabled={generating || busy} video={!!media.video && !/^https?:/i.test(media.video)}
+                onChange={next=>{setDraft(next);tryLayer("");}}/>
+              {custom && <Studio key={kindOf(editing)} value={editing} onBusy={generate} locked={busy || generating}
+                onProgram={program=>{setDraft({...editing,program});tryLayer("");}}/>}
+              <label htmlFor="sn-flight-prompt">{custom?"Public fork title":"Add a layer"}</label>
               <input
                 id="sn-flight-prompt"
                 value={prompt}
                 maxLength={240}
-                placeholder="Try pink mountains or a slow gold ocean"
+                disabled={generating || busy} placeholder={custom?"Name this version":"Try pink mountains or a slow gold ocean"}
                 onChange={(e) => edit(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    if (prompt.trim()) {
-                      tryLayer(prompt.trim());
+                    if (playable) {
+                      markTested(editing);
+                      tryLayer(summary);
                       toggle(false);
                     }
                   }
                 }}
               />
-              <div className="sn-picks">
+              {!custom && <><div className="sn-picks">
                 {["Ice city", "Gold ocean", "Neon forest", "Moon orbit"].map((p) => (
                   <button type="button" key={p} onClick={() => edit(p)}>
                     {p}
@@ -392,7 +420,8 @@ export default function WorldPlayer({
               <p>
                 The flight updates as you type. Try colors, terrain and speed. Every phrase changes the
                 landscape.
-              </p>
+              </p></>}
+              {custom && <p>Try your version privately first. Publishing shares the title and {editing.film?"film":"program"} without changing the original.</p>}
               {!preview && (
                 <label>
                   <input type="checkbox" checked={permit} onChange={(e) => allow(e.target.checked)} /> Let
@@ -405,9 +434,10 @@ export default function WorldPlayer({
               <div className="sn-actions">
                 <button
                   type="button"
-                  disabled={!prompt.trim()}
+                  disabled={!playable}
                   onClick={() => {
-                    tryLayer(prompt.trim());
+                    markTested(editing);
+                    tryLayer(summary);
                     toggle(false);
                   }}
                 >
@@ -417,7 +447,7 @@ export default function WorldPlayer({
                   <button
                     type="button"
                     className="sn-solid"
-                    disabled={!prompt.trim() || busy}
+                    disabled={!playable || (custom && tested!==editing)}
                     onClick={fork}
                   >
                     {preview ? "Add to preview" : busy ? "Publishing…" : "Publish fork"} <IoArrowForward />
@@ -440,7 +470,7 @@ export default function WorldPlayer({
               </div>
             </>
           ) : (
-            <p>This creator has kept the world closed to forks. You can still fly through it.</p>
+            <p>This creator has kept the world closed to forks. You can still explore it.</p>
           )}
           {error && <p role="alert">{error}</p>}
         </section>

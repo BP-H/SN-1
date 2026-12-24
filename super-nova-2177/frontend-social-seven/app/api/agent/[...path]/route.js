@@ -8,6 +8,9 @@ export const dynamic = "force-dynamic";
 
 const drafts = new Set([
   "ai/delegates/persona-draft",
+  "ai/world/models",
+  "ai/world/draft",
+  "ai/world/clip",
   "connector/actions/draft-ai-delegate-review",
   "connector/actions/draft-ai-delegate-comment",
   "connector/actions/draft-ai-delegate-post",
@@ -86,7 +89,7 @@ export async function POST(request, context) {
       method,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(path === "forget" ? 2200 : 31000),
+      signal: AbortSignal.timeout(path === "forget" ? 2200 : path.startsWith("ai/world/") ? 59000 : 31000),
       headers: { Authorization: auth, "Content-Type": "application/json", "X-SN-Device": id },
       body,
     });
@@ -157,7 +160,13 @@ export async function POST(request, context) {
     if (!linked) return error(connect, 428);
     const body = await request.text();
     if (Buffer.byteLength(body) > 4_000_000) return error("Choose smaller images for your AI draft.", 413);
-    const response = await backend(path, "POST", device, body);
+    const studio = path.startsWith("ai/world/");
+    if (studio && Buffer.byteLength(body) > 120000) return error("Shorten the draft.", 413);
+    const kind = request.nextUrl.searchParams.get("kind") === "film" ? "film" : "game";
+    const response = await backend(studio ? path + "?kind=" + kind : path, "POST", device, body);
+    if (path === "ai/world/clip" && response.ok && response.headers.get("content-type") === "video/mp4") {
+      return new Response(response.body, { headers: { ...headers, "Content-Type": "video/mp4", "X-Content-Type-Options": "nosniff" } });
+    }
     const data = await response.json();
     if (!response.ok)
       return error(
