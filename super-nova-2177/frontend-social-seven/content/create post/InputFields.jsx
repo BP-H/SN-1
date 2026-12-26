@@ -1234,8 +1234,8 @@ function InputFields({
         }}
       />
 
-      {renderMediaPreview()}
-
+      {/* Media can grow by several hundred pixels after picking a file.
+          Keep Preview and the active editing fields under the same finger. */}
       <WorldOptions value={world} onChange={setWorld} onBusy={setGeneratingWorld}
           disabled={generatingWorld || mutation.isPending}
           preparing={optimizingCount > 0}
@@ -1243,6 +1243,8 @@ function InputFields({
           onClip={!mediaType && !optimizingCount ? applyVideoFile : undefined} text={text} author={userData?.name}
           media={{ images: imagePreviewUrls, video: mediaType === "video" ? selectedFilePreviewUrl : "",
             link: mediaType === "link" ? mediaValue : "" }} />
+
+      {renderMediaPreview()}
 
       {optimizingCount > 0 && (
         <div className="composer-optimizing-note" role="status">

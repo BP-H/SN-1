@@ -2197,14 +2197,20 @@ test("universe-first attachments keep code model, settings and the selected phot
   const model = page.getByLabel("Generation model");
   await model.selectOption("game:demo/test");
   await page.getByLabel("Private instructions").fill("Keep these instructions private");
+  const preview = page.getByRole("button", { name: "Preview universe" });
+  const previewPosition = () => preview.evaluate(button =>
+    Math.round(button.getBoundingClientRect().top + window.scrollY));
+  const beforePicking = await previewPosition();
   await page.locator("#mediaInput").setInputFiles({ name: "first.png", mimeType: "image/png", buffer: tinyPng });
   await expect(page.getByRole("button", { name: "Show image 1" })).toBeVisible();
+  expect(await previewPosition()).toBe(beforePicking);
   await page.locator('input[accept="image/*"]').setInputFiles({ name: "second.png", mimeType: "image/png", buffer: tinyPng });
   await expect(page.getByRole("button", { name: "Show image 2" })).toBeVisible();
+  expect(await previewPosition()).toBe(beforePicking);
   await expect(model).toHaveValue("game:demo/test");
   await expect(page.getByLabel("Private instructions")).toHaveValue("Keep these instructions private");
   await expect(forks).toBeChecked();
-  await page.getByRole("button", { name: "Preview universe" }).click();
+  await preview.click();
   const player = page.locator("dialog.sn-player");
   await expect(player.getByRole("heading", { name: "Glacier" })).toBeVisible();
   await expect(player.getByRole("button", { name: "Next image" })).toHaveText("2/2");
