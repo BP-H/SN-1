@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import UploadedVideoPlayer from "./UploadedVideoPlayer";
-import { getYouTubeId, youTubeEmbedUrl } from "@/utils/videoUrls";
+import { getYouTubeId, youTubeEmbedUrl, youTubePosters } from "@/utils/videoUrls";
 import { loadYouTubePlayerApi } from "@/utils/youtubePlayer";
 
 const PLAY_EVENT = "supernova:video-play";
 
-export default function FeedVideoPlayer({ source, src, title = "Video", entry }) {
+export default function FeedVideoPlayer({ source, src, title = "Video", entry, composer = false }) {
   const id = useId();
   const frameRef = useRef(null);
   const videoRef = useRef(null);
@@ -25,10 +25,7 @@ export default function FeedVideoPlayer({ source, src, title = "Video", entry })
   const [thumbnailIndex, setThumbnailIndex] = useState(0);
   const [portrait, setPortrait] = useState(/youtube\.com\/shorts\//i.test(source));
   const youtubeId = getYouTubeId(source);
-  const thumbnailSizes = ["maxresdefault", "sddefault", "hqdefault"];
-  const thumbnail = youtubeId && thumbnailIndex < thumbnailSizes.length
-    ? `https://i.ytimg.com/vi/${youtubeId}/${thumbnailSizes[thumbnailIndex]}.jpg`
-    : "";
+  const thumbnail = youTubePosters(source)[thumbnailIndex];
   const embed = youtubeId ? youTubeEmbedUrl(source, typeof window !== "undefined" ? window.location.origin : "") : "";
 
   const announcePlayback = () => window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: { id } }));
@@ -141,7 +138,7 @@ export default function FeedVideoPlayer({ source, src, title = "Video", entry })
   };
 
   return (
-    <div className="mobile-media-bleed overflow-hidden rounded-[1.15rem] border border-[var(--horizontal-line)] bg-black shadow-sm" onClick={(event) => event.stopPropagation()}>
+    <div className={composer ? "overflow-hidden bg-black" : "mobile-media-bleed relative overflow-hidden rounded-[1.15rem] border border-[var(--horizontal-line)] bg-black shadow-sm"} onClick={(event) => event.stopPropagation()}>
       <div
         ref={frameRef}
         className={`feed-video-frame relative w-full overflow-hidden bg-black ${portrait ? "feed-video-frame--portrait" : ""}`}
@@ -205,8 +202,10 @@ export default function FeedVideoPlayer({ source, src, title = "Video", entry })
             onError={() => setFailed(true)}
           />
         )}
-        {entry}
+        {!youtubeId && entry}
       </div>
+      {/* Keep all controls outside the third-party iframe during playback. */}
+      {youtubeId && entry && <div className={open ? "sn-video-entry" : "sn-poster-entry"}>{entry}</div>}
       {youtubeId && failed && <p role="status" className="bg-black px-3 py-2 text-xs text-white">This video cannot play here. <a href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer" className="underline">Open on YouTube</a></p>}
       {!youtubeId && failed && <p role="status" className="bg-black px-3 py-2 text-xs text-white">Unable to play this video. <a href={src} target="_blank" rel="noopener noreferrer" className="underline">Open video</a></p>}
     </div>

@@ -1,6 +1,12 @@
+/* Native focus restoration after the picker must finish before the next tap.
+   Otherwise the page can move between touchend and the synthesized click. */
+html:has(.sn-post-tools),
+body:has(.sn-post-tools) {
+  scroll-behavior: auto;
+}
+
 .sn-postworld,
 .sn-options label,
-.sn-postworld small,
 .sn-options button,
 .sn-actions,
 .sn-picks,
@@ -16,7 +22,6 @@
   flex-wrap: wrap;
   margin-top: 0;
 }
-.sn-postworld small,
 .sn-options p,
 .sn-attach p {
   font-size: 12px;
@@ -813,8 +818,16 @@ dialog.sn-player {
 }
 /* Keep the last tile's additional-photo count readable. */
 .sn-photo-grid .sn-postworld { left: .65rem; right: auto; }
+.sn-poster-entry .sn-postworld,
 .feed-video-frame .sn-postworld { top: .65rem; bottom: auto; }
 .feed-video-frame:fullscreen .sn-postworld { display: none; }
+.mobile-media-bleed .sn-video-entry .sn-postworld {
+  position: static;
+  max-width: none;
+  padding: .35rem .7rem;
+  background: var(--surface-strong);
+  pointer-events: auto;
+}
 
 /* The artwork stays full color. The controls use the visitor’s theme. */
 .sn-hud > button,

@@ -43,3 +43,62 @@ export function youTubeEmbedUrl(value, origin = "") {
   if (start) url.searchParams.set("start", String(start));
   return url.href;
 }
+
+// Only recognize a bare host for supported YouTube links. Trim punctuation
+// around pasted URLs without interpreting arbitrary text as a media source.
+export function firstPostLink(text) {
+  const match = text.match(/(?:^|[\s(<\[{"'])(https?:\/\/[^\s<>]+|(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s<>]+)/i);
+  if (!match) return "";
+  // Only strip extra closers. A balanced pair can belong to a path or query.
+  const url = match[1];
+  const extra = { ")": 0, "]": 0, "}": 0 };
+  const pairs = { "(": ")", "[": "]", "{": "}" };
+  for (const char of url) {
+    if (char in pairs) extra[pairs[char]]--;
+    if (char in extra) extra[char]++;
+  }
+  let end = url.length;
+  while (end) {
+    const last = url[end - 1];
+    if (extra[last] > 0) extra[last]--;
+    else if (!/[.,;!?'"]/.test(last)) break;
+    end--;
+  }
+  const raw = url.slice(0, end);
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return getYouTubeId(raw) ? "https://" + raw : "";
+}
+
+export function youTubePosters(source) {
+  const id = getYouTubeId(source);
+  if (!id) return [];
+  return ["maxresdefault", "sddefault", "hqdefault", "mqdefault"].map(
+    size => `https://i.ytimg.com/vi/${id}/${size}.jpg`,
+  );
+}
+
+// For drawings only. Resolve a validated ID to fixed poster locations. Never
+// load the submitted URL into a canvas or try to read the embedded player.
+export function loadYouTubePoster(source, ready, failed) {
+  const candidates = youTubePosters(source);
+  const image = new Image();
+  image.referrerPolicy = "no-referrer";
+  const timer = setTimeout(() => finish(null), 9000);
+  function stop() {
+    clearTimeout(timer);
+    image.onload = image.onerror = null;
+  }
+  function finish(result) {
+    stop();
+    if (result) ready(result);
+    else failed();
+  }
+  function next() {
+    if (!candidates.length) return finish(null);
+    image.src = candidates.shift();
+  }
+  image.onerror = next;
+  image.onload = () => image.naturalWidth > 120 ? finish(image) : next();
+  next();
+  return { stop };
+}

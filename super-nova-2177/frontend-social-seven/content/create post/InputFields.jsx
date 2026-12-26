@@ -38,7 +38,19 @@ import {
 import { avatarDisplayUrl, normalizeAvatarValue } from "@/utils/avatar";
 import { MentionAutocomplete, useMentionAutocomplete } from "@/utils/mentionAutocomplete";
 import { speciesAccentColor, speciesAvatarStyle } from "@/utils/species";
-import { getYouTubeId } from "@/utils/videoUrls";
+import { getYouTubeId, firstPostLink } from "@/utils/videoUrls";
+import FeedVideoPlayer from "../proposal/content/FeedVideoPlayer";
+
+// Some mobile pickers and cloud drives return a generic MIME type.
+function attachmentType(file) {
+  if (file.type.startsWith("image/")) return "image";
+  if (file.type.startsWith("video/")) return "video";
+  if (!file.type || /^(?:application|binary)\/octet-stream$/i.test(file.type)) {
+    if (/\.(jpe?g|png|gif|webp|avif|bmp|heic|heif)$/i.test(file.name)) return "image";
+    if (/\.(mp4|webm|mov|m4v|ogg|ogv)$/i.test(file.name)) return "video";
+  }
+  return "";
+}
 
 function InputFields({
   setDiscard,
@@ -78,6 +90,8 @@ function InputFields({
   const [publishProgress, setPublishProgress] = useState(null);
   const [optimizingCount, setOptimizingCount] = useState(0);
   const [isDragActive, setIsDragActive] = useState(false);
+  const selection = useRef(0);
+  const videoPreview = useRef(null);
   const dragDepthRef = useRef(0);
   const textAreaRef = useRef(null);
   const imageInputRef = useRef(null);
@@ -212,27 +226,29 @@ function InputFields({
     onAutoOpenAiConsumed?.();
   }, [autoOpenAi, onAutoOpenAiConsumed]);
 
+  // A dismissed link stays dismissed until the actual URL changes.
+  const link = firstPostLink(text);
+  const previousLink = useRef("");
   useEffect(() => {
-    setPreviewIndex(0);
-  }, [selectedFiles.length, mediaLayout]);
-
-  /* Auto-detect URLs in text and set as link media */
-  useEffect(() => {
-    if (mediaType && mediaType !== "link") return; // don't override image/video/file
-    const urlRegex = /(https?:\/\/[^\s]+)/gi;
-    const urls = text.match(urlRegex);
-    if (urls && urls.length > 0) {
-      const firstUrl = urls[0];
-      if (!mediaValue || mediaType === "link") {
-        setMediaType("link");
-        setMediaValue(firstUrl);
-      }
-    } else if (mediaType === "link") {
-      // Clear auto-detected link if URL was removed from text
-      setMediaType("");
-      setMediaValue("");
+    if (previousLink.current === link) return;
+    previousLink.current = link;
+    if (!mediaType || mediaType === "link") {
+      setMediaType(link ? "link" : "");
+      setMediaValue(link);
     }
-  }, [text, mediaType, mediaValue]);
+  }, [link, mediaType]);
+
+  useEffect(() => {
+    const pause = () => videoPreview.current?.pause();
+    window.addEventListener("supernova:video-play", pause);
+    return () => window.removeEventListener("supernova:video-play", pause);
+  }, []);
+
+  // An older photo compression must never overwrite a newer attachment.
+  const cancelPhotos = () => {
+    selection.current++;
+    setOptimizingCount(0);
+  };
 
   // Full-screen playback is an attribute of this particular clip.
   useEffect(() => {
@@ -242,6 +258,7 @@ function InputFields({
   }, [mediaType, world?.film]);
 
   const handleRemoveMedia = () => {
+    cancelPhotos();
     setMediaType("");
     setMediaValue("");
     setMediaLayout("carousel");
@@ -285,33 +302,35 @@ function InputFields({
   const applyImageFiles = async (imageFiles, options = {}) => {
     const append = Boolean(options.append && mediaType === "image" && selectedFiles.length > 0);
     const baseFiles = append ? selectedFiles : [];
+    const request = ++selection.current;
     setErrorMsg([]);
     setOptimizingCount(imageFiles.length);
-    try {
-      const compressionOptions = { maxSizeMB: 1, maxWidthOrHeight: 1024, useWebWorker: true };
-      const compressedFiles = await Promise.all(
-        imageFiles.map(async (file, index) => {
-          const compressed = await imageCompression(file, compressionOptions).catch(() => file);
-          return ensureNamedFile(compressed, file, baseFiles.length + index);
-        })
-      );
-      updateImageSelection([...baseFiles, ...compressedFiles], {
-        layout: mediaLayout,
-        previewIndex: append ? baseFiles.length : 0,
-      });
-    } catch {
-      updateImageSelection([...baseFiles, ...imageFiles], {
-        layout: mediaLayout,
-        previewIndex: append ? baseFiles.length : 0,
-      });
-    } finally {
-      setOptimizingCount(0);
-    }
+    const compressionOptions = { maxSizeMB: 1, maxWidthOrHeight: 1024, useWebWorker: true };
+    const compressedFiles = await Promise.all(imageFiles.map(async (file, index) => {
+      try {
+        const compressed = await imageCompression(file, compressionOptions);
+        return ensureNamedFile(compressed, file, baseFiles.length + index);
+      } catch {
+        return file;
+      }
+    }));
+    if (request !== selection.current) return;
+    updateImageSelection([...baseFiles, ...compressedFiles], {
+      layout: mediaLayout,
+      previewIndex: baseFiles.length,
+    });
+    setOptimizingCount(0);
   };
 
   const applyVideoFile = (fileObj) => {
+    cancelPhotos();
     setErrorMsg([]);
-    setSelectedFile(fileObj);
+    const ext = fileObj.name.split(".").pop().toLowerCase();
+    const mime = { mp4: "video/mp4", webm: "video/webm", m4v: "video/mp4", mov: "video/quicktime", ogg: "video/ogg", ogv: "video/ogg" };
+    const clip = !fileObj.type.startsWith("video/") && mime[ext]
+      ? new File([fileObj], fileObj.name, { type: mime[ext], lastModified: fileObj.lastModified })
+      : fileObj;
+    setSelectedFile(clip);
     setSelectedFiles([]);
     setMediaType("video");
     setMediaValue(fileObj.name);
@@ -319,8 +338,8 @@ function InputFields({
 
   /* Shared media ingestion for the picker, drag-and-drop, and paste. */
   const ingestMediaFiles = async (files) => {
-    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
-    const videoFiles = files.filter((file) => file.type.startsWith("video/"));
+    const imageFiles = files.filter((file) => attachmentType(file) === "image");
+    const videoFiles = files.filter((file) => attachmentType(file) === "video");
     if (imageFiles.length > 0 && videoFiles.length > 0) {
       setErrorMsg([t("composer.chooseEitherImagesOrVideo")]);
       return;
@@ -396,11 +415,12 @@ function InputFields({
 
     const files = Array.from(event.target.files || []);
     if (files.length === 0) return;
+    event.target.value = "";
 
     if (type === "media") {
       await ingestMediaFiles(files);
     } else if (type === "image") {
-      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+      const imageFiles = files.filter((file) => attachmentType(file) === "image");
       if (imageFiles.length === 0) {
         setErrorMsg([t("composer.chooseImages")]);
         event.target.value = null;
@@ -410,6 +430,7 @@ function InputFields({
     } else if (type === "video" && files[0].type.startsWith("video/")) {
       applyVideoFile(files[0]);
     } else if (type === "file") {
+      cancelPhotos();
       const fileObj = files[0];
       setErrorMsg([]);
       setSelectedFile(fileObj);
@@ -419,8 +440,6 @@ function InputFields({
     } else {
       setErrorMsg([t("composer.validFile", { type })]);
     }
-
-    event.target.value = null;
   };
 
   const getApiError = async (response, fallback) => {
@@ -661,7 +680,7 @@ function InputFields({
   }, [mutation.isPending]);
 
   const publish = () => {
-    if (generatingWorld || mutation.isPending) return;
+    if (generatingWorld || mutation.isPending || optimizingCount) return;
     if (world?.film && (mediaType !== "video" || !selectedFile)) {
       setErrorMsg(["Generate a clip or upload a video for this film."]);
       return;
@@ -680,8 +699,9 @@ function InputFields({
     } catch {
       errors.push(BACKEND_AUTH_MISSING_MESSAGE);
     }
-    const mediaWorld = world && !isDecisionMode && (world.program || mediaValue || selectedFile || selectedFiles.length);
-    if (!text.trim() && !mediaWorld) {
+    const hasVisual = selectedFile && (mediaType === "video" || mediaType === "image");
+    const standalone = !isDecisionMode && (hasVisual || (world && (world.program || mediaValue)));
+    if (!text.trim() && !standalone) {
       errors.push(
         mediaValue || selectedFile || selectedFiles.length > 0
           ? t("composer.writeMediaContext")
@@ -739,6 +759,7 @@ function InputFields({
   };
 
   const removeSelectedImage = (indexToRemove) => {
+    cancelPhotos();
     const nextFiles = selectedFiles.filter((_, index) => index !== indexToRemove);
     const nextPreviewIndex =
       indexToRemove < previewIndex ? previewIndex - 1 : Math.min(previewIndex, nextFiles.length - 1);
@@ -972,24 +993,17 @@ function InputFields({
 
         {mediaType === "video" && selectedFile && (
           <video
+            ref={videoPreview}
             src={selectedFilePreviewUrl}
+            playsInline
+            preload="auto"
             controls
             className="max-h-64 w-full rounded-[0.8rem] object-contain"
           />
         )}
 
         {mediaType === "link" && isYouTube(mediaValue) && (
-          <div className="aspect-video w-full rounded-[0.8rem] overflow-hidden">
-            <iframe
-              width="100%"
-              height="100%"
-              src={`https://www.youtube.com/embed/${getYouTubeId(mediaValue)}?playsinline=1`}
-              title="YouTube video player"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
+          <FeedVideoPlayer key={mediaValue} source={mediaValue} title="YouTube preview" composer />
         )}
 
         {mediaType === "link" && !isYouTube(mediaValue) && (
@@ -1220,13 +1234,17 @@ function InputFields({
         }}
       />
 
-      {renderMediaPreview()}
-
+      {/* Media can grow by several hundred pixels after picking a file.
+          Keep Preview and the active editing fields under the same finger. */}
       <WorldOptions value={world} onChange={setWorld} onBusy={setGeneratingWorld}
           disabled={generatingWorld || mutation.isPending}
+          preparing={optimizingCount > 0}
+          imageIndex={mediaType === "image" ? previewIndex : 0}
           onClip={!mediaType && !optimizingCount ? applyVideoFile : undefined} text={text} author={userData?.name}
           media={{ images: imagePreviewUrls, video: mediaType === "video" ? selectedFilePreviewUrl : "",
             link: mediaType === "link" ? mediaValue : "" }} />
+
+      {renderMediaPreview()}
 
       {optimizingCount > 0 && (
         <div className="composer-optimizing-note" role="status">

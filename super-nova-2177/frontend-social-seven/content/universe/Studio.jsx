@@ -66,7 +66,7 @@ export function Studio({ value, onChange, onClip, video, locked = false, onBusy 
   const busy = Boolean(status);
   const account = (onCreatorDomain() ? mainOrigin : "") + "/settings/ai-delegates#connection";
   const matches = models.filter((m) =>
-    (m.id + " " + m.name + " " + m.group).toLowerCase().includes(search.trim().toLowerCase()),
+    (canAttach || m.kind !== "film") && (m.id + " " + m.name + " " + m.group).toLowerCase().includes(search.trim().toLowerCase()),
   );
   const model = matches.find((m) => m.key === selected);
   const film = !!ticket || model?.kind === "film";
@@ -82,13 +82,18 @@ export function Studio({ value, onChange, onClip, video, locked = false, onBusy 
   useEffect(() => {
     clipTarget.current = onClip;
   }, [onClip]);
+  // Only an incompatible video choice needs clearing after a media change.
+  useEffect(() => {
+    if (!canAttach && selected.startsWith("film:") && !ticket) {
+      pick("");
+      filter("");
+    }
+  }, [canAttach, selected, ticket]);
   useEffect(() => {
     if (!ai || ticket) return;
     const abort = new AbortController();
     warn("");
     list([]);
-    pick("");
-    filter("");
     if (onCreatorDomain() || !authHeaders({}).Authorization) {
       warn("Connect your OpenRouter account in AI Genesis.");
       return;
@@ -290,7 +295,7 @@ photo(x,y,width,height)`}</pre>
           />
           {!ticket && models.length > 0 && (
             <>
-              {models.length > 8 && (
+              {(models.length > 8 || search) && (
                 <input
                   type="search"
                   aria-label="Find a model"

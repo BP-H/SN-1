@@ -238,3 +238,34 @@ test("a film world opens an uploaded clip, pauses and exits without competing pl
   await button("Exit universe").click();
   await expect(film).toHaveCount(0);
 });
+
+test("forkable YouTube worlds use the poster as a texture without covering playback", async ({ page }) => {
+  test.setTimeout(90000);
+  const world = { prompt: "Ice city", allow_forks: true };
+  await mockFeed(page, [post(1, { media: { ...media, link: "https://youtu.be/M7lc1UVf-VE", world } })]);
+  await page.route("**/proposals/1/world", route => route.fulfill({ json: { root: world, forks: [] } }));
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.posterDraws = [];
+    CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+      if (image instanceof HTMLImageElement && image.src.startsWith("https://i.ytimg.com/"))
+        window.posterDraws.push(image.src);
+      return draw.call(this, image, ...args);
+    };
+  });
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  const enter = page.getByRole("button", { name: "Enter universe", exact: true });
+  await expect(enter).toHaveAccessibleDescription("Open to forks");
+  await expect(page.getByText("Open to forks", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".sn-poster-entry .sn-enter")).toHaveCount(1);
+  await enter.click();
+  await expect.poll(() => page.evaluate(() => window.posterDraws.at(-1))).toContain("/sddefault.jpg");
+  await expect(page.getByRole("button", { name: "Fork universe" })).toBeVisible();
+  await page.getByRole("button", { name: "Exit universe" }).click();
+  await page.getByRole("button", { name: "Play video: Video 1", exact: true }).click();
+  const frame = page.locator('iframe[title="Video 1"]');
+  await expect(frame).toBeVisible();
+  const bounds = await frame.boundingBox();
+  expect((await enter.boundingBox()).y).toBeGreaterThanOrEqual(bounds.y + bounds.height - 1);
+});
