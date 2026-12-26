@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { getYouTubeId, youTubeEmbedUrl, youTubeStartSeconds } from "../../utils/videoUrls.js";
+import { firstPostLink, getYouTubeId, youTubeEmbedUrl, youTubeStartSeconds } from "../../utils/videoUrls.js";
+
+test("pasted YouTube links shed surrounding punctuation and keep balanced URL delimiters", () => {
+  const article = "https://en.wikipedia.org/wiki/Function_(mathematics)";
+  expect(firstPostLink(article)).toBe(article);
+  expect(firstPostLink(`Read (${article}).`)).toBe(article);
+  expect(firstPostLink("[https://example.org/?q=[one]]")).toBe("https://example.org/?q=[one]");
+  expect(firstPostLink("Watch (youtu.be/M7lc1UVf-VE?t=20).")).toBe("https://youtu.be/M7lc1UVf-VE?t=20");
+  expect(firstPostLink("youtube.com.evil.example/watch?v=M7lc1UVf-VE")).toBe("");
+});
 
 test("YouTube links support query ordering, mobile, Shorts, live and privacy embeds", () => {
   for (const value of [

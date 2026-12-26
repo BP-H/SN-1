@@ -47,9 +47,24 @@ export function youTubeEmbedUrl(value, origin = "") {
 // Only recognize a bare host for supported YouTube links. Trim punctuation
 // around pasted URLs without interpreting arbitrary text as a media source.
 export function firstPostLink(text) {
-  const match = text.match(/(?:^|[\s(<\[])(https?:\/\/[^\s<>]+|(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s<>]+)/i);
+  const match = text.match(/(?:^|[\s(<\[{"'])(https?:\/\/[^\s<>]+|(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s<>]+)/i);
   if (!match) return "";
-  const raw = match[1].replace(/[.,;!?)\]}'"]+$/, "");
+  // Only strip extra closers. A balanced pair can belong to a path or query.
+  const url = match[1];
+  const extra = { ")": 0, "]": 0, "}": 0 };
+  const pairs = { "(": ")", "[": "]", "{": "}" };
+  for (const char of url) {
+    if (char in pairs) extra[pairs[char]]--;
+    if (char in extra) extra[char]++;
+  }
+  let end = url.length;
+  while (end) {
+    const last = url[end - 1];
+    if (extra[last] > 0) extra[last]--;
+    else if (!/[.,;!?'"]/.test(last)) break;
+    end--;
+  }
+  const raw = url.slice(0, end);
   if (/^https?:\/\//i.test(raw)) return raw;
   return getYouTubeId(raw) ? "https://" + raw : "";
 }

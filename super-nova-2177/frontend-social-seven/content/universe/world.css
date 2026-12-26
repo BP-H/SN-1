@@ -1,6 +1,12 @@
+/* Native focus restoration after the picker must finish before the next tap.
+   Otherwise the page can move between touchend and the synthesized click. */
+html:has(.sn-post-tools),
+body:has(.sn-post-tools) {
+  scroll-behavior: auto;
+}
+
 .sn-postworld,
 .sn-options label,
-.sn-postworld small,
 .sn-options button,
 .sn-actions,
 .sn-picks,
@@ -16,7 +22,6 @@
   flex-wrap: wrap;
   margin-top: 0;
 }
-.sn-postworld small,
 .sn-options p,
 .sn-attach p {
   font-size: 12px;

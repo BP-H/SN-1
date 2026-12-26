@@ -2201,6 +2201,7 @@ test("universe-first attachments keep code model, settings and the selected phot
   const previewPosition = () => preview.evaluate(button =>
     Math.round(button.getBoundingClientRect().top + window.scrollY));
   const beforePicking = await previewPosition();
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
   await page.locator("#mediaInput").setInputFiles({ name: "first.png", mimeType: "image/png", buffer: tinyPng });
   await expect(page.getByRole("button", { name: "Show image 1" })).toBeVisible();
   expect(await previewPosition()).toBe(beforePicking);
