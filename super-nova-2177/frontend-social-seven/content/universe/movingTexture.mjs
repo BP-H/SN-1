@@ -22,14 +22,14 @@ export function movingTexture(url, ready, failed) {
   function playback() {
     if (disposed) return;
     if (paused || document.hidden) clip.pause();
-    else if (loaded) clip.play().catch(() => {}); // Keep the poster on autoplay denial.
+    else if (clip.paused) clip.play().catch(() => {}); // Keep the poster on autoplay denial.
   }
   function stop() {
     if (disposed) return;
     disposed = true;
     clearTimeout(timer);
     document.removeEventListener("visibilitychange", playback);
-    clip.onloadeddata = clip.onerror = null;
+    clip.onloadeddata = clip.oncanplay = clip.onerror = null;
     clip.pause();
     clip.removeAttribute("src");
     clip.load();
@@ -43,7 +43,7 @@ export function movingTexture(url, ready, failed) {
   clip.preload = "auto";
   clip.crossOrigin = "anonymous";
   clip.onerror = fail;
-  clip.onloadeddata = () => {
+  clip.oncanplay = clip.onloadeddata = () => {
     if (disposed || loaded) return;
     clearTimeout(timer);
     const scale = Math.min(1, 640 / Math.max(clip.videoWidth, clip.videoHeight));

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { absoluteApiUrl, API_BASE_URL } from "@/utils/apiBase";
+import { getYouTubeId, loadYouTubePoster } from "@/utils/videoUrls";
 import { movingTexture } from "./movingTexture.mjs";
 import { paint } from "./program.mjs";
 
@@ -41,9 +42,11 @@ export default function ProgramPlayer({ program, source, video, paused }) {
       fail("This browser couldn’t start the isolated player.");
       return;
     }
-    let image;
+    let image, poster;
     const url = localAsset(source);
-    if (url && video) {
+    if (getYouTubeId(source)) {
+      poster = loadYouTubePoster(source, frame => { image = frame; }, () => {});
+    } else if (url && video) {
       texture.current = movingTexture(url, frame => { image = frame; }, () => {});
       texture.current.pause(stopped.current);
     } else if (url) {
@@ -119,6 +122,7 @@ export default function ProgramPlayer({ program, source, video, paused }) {
       done = true;
       clearTimeout(timeout);
       cancelAnimationFrame(raf);
+      poster?.stop();
       texture.current?.stop();
       texture.current = null;
       worker.terminate();

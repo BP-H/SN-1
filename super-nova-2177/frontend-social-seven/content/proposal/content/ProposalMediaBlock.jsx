@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { PostWorld } from "@/content/universe/WorldControls";
 import { FaFileAlt, FaLink } from "react-icons/fa";
-import { getYouTubeId } from "@/utils/videoUrls";
 import MediaGallery from "./MediaGallery";
 import PdfPager from "./PdfPager";
 import FeedVideoPlayer from "./FeedVideoPlayer";
@@ -24,10 +23,9 @@ export default function ProposalMediaBlock({
   const [published, setPublished] = useState(null);
   const world = post?.media.world || published;
   const onPhoto = displayImages.some(Boolean);
-  // Never cover third-party player controls or links.
-  const onVideo = !onPhoto && displayVideo && !getYouTubeId(displayVideo);
+  const onVideo = !onPhoto && displayVideo;
   const entry = world ? (imageIndex = 0) => (
-    <PostWorld {...post} world={world} imageIndex={imageIndex} overlay={onPhoto || onVideo} />
+    <PostWorld {...post} world={world} imageIndex={imageIndex} />
   ) : null;
   return (
     <>

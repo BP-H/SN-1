@@ -813,8 +813,16 @@ dialog.sn-player {
 }
 /* Keep the last tile's additional-photo count readable. */
 .sn-photo-grid .sn-postworld { left: .65rem; right: auto; }
+.sn-poster-entry .sn-postworld,
 .feed-video-frame .sn-postworld { top: .65rem; bottom: auto; }
 .feed-video-frame:fullscreen .sn-postworld { display: none; }
+.mobile-media-bleed .sn-video-entry .sn-postworld {
+  position: static;
+  max-width: none;
+  padding: .35rem .7rem;
+  background: var(--surface-strong);
+  pointer-events: auto;
+}
 
 /* The artwork stays full color. The controls use the visitor’s theme. */
 .sn-hud > button,

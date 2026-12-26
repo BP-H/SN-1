@@ -115,7 +115,7 @@ export function WorldToggle({ value, onChange, attach = false, disabled = false 
   );
 }
 
-export function WorldOptions({ value, onChange, onClip, onBusy, disabled = false, ...post }) {
+export function WorldOptions({ value, onChange, onClip, onBusy, preparing = false, disabled = false, ...post }) {
   if (!value) return null;
   const kind = kindOf(value);
   const video = post.media?.video;
@@ -125,7 +125,7 @@ export function WorldOptions({ value, onChange, onClip, onBusy, disabled = false
     <section className="sn-options" aria-label="Universe settings">
       <div className="sn-world-row">
         <strong><Mark /> Universe</strong>
-        <WorldLaunch preview disabled={invalid || disabled} label="Preview universe" world={value} {...post} />
+        <WorldLaunch preview disabled={preparing || invalid || disabled} label="Preview universe" world={value} {...post} />
       </div>
       <label className="sn-public-field">
         <input
@@ -161,7 +161,7 @@ export function WorldOptions({ value, onChange, onClip, onBusy, disabled = false
   );
 }
 
-export function PostWorld({ media, id, owner, detail, world, onPublish, overlay, ...post }) {
+export function PostWorld({ media, id, owner, detail, world, onPublish, ...post }) {
   const [value, set] = useState(null);
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
@@ -174,12 +174,7 @@ export function PostWorld({ media, id, owner, detail, world, onPublish, overlay,
   if (world)
     return (
       <div className="sn-postworld">
-        {world.allow_forks && !overlay && (
-          <small>
-            <IoGitBranchOutline /> Open to forks
-          </small>
-        )}
-        <WorldLaunch forkIcon={overlay && world.allow_forks} auto={jump} world={world} media={media} id={id} {...post} />
+        <WorldLaunch forkIcon={world.allow_forks} auto={jump} world={world} media={media} id={id} {...post} />
       </div>
     );
   if (!owner) return null;

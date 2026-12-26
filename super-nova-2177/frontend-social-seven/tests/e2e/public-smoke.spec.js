@@ -2179,3 +2179,89 @@ test("world studio drops touch hover without dropping keyboard focus or the curr
   await target.hover();
   await expect.poll(background).not.toBe(idle);
 });
+
+test("universe-first attachments keep code model, settings and the selected photo", async ({ page }) => {
+  test.setTimeout(90000);
+  await seedPasswordSession(page);
+  await mockPublicBackend(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/agent/ai/world/models?kind=*", route =>
+    route.fulfill({ json: { models: [{ id: "demo/test", name: "Sample" }] } }));
+  await page.goto("/");
+  await page.locator(".composer-prompt-short").click();
+  await page.getByLabel("Create a universe", { exact: true }).check();
+  await page.getByLabel("World prompt").fill("Ice city");
+  const forks = page.getByLabel("Let others fork this universe");
+  await forks.check();
+  await page.getByRole("button", { name: "Create with AI", exact: true }).click();
+  const model = page.getByLabel("Generation model");
+  await model.selectOption("game:demo/test");
+  await page.getByLabel("Private instructions").fill("Keep these instructions private");
+  await page.locator("#mediaInput").setInputFiles({ name: "first.png", mimeType: "image/png", buffer: tinyPng });
+  await expect(page.getByRole("button", { name: "Show image 1" })).toBeVisible();
+  await page.locator('input[accept="image/*"]').setInputFiles({ name: "second.png", mimeType: "image/png", buffer: tinyPng });
+  await expect(page.getByRole("button", { name: "Show image 2" })).toBeVisible();
+  await expect(model).toHaveValue("game:demo/test");
+  await expect(page.getByLabel("Private instructions")).toHaveValue("Keep these instructions private");
+  await expect(forks).toBeChecked();
+  await page.getByRole("button", { name: "Preview universe" }).click();
+  const player = page.locator("dialog.sn-player");
+  await expect(player.getByRole("heading", { name: "Glacier" })).toBeVisible();
+  await expect(player.getByRole("button", { name: "Next image" })).toHaveText("2/2");
+  await player.getByRole("button", { name: "Exit universe" }).click();
+  await expect(page.getByLabel("World prompt")).toHaveValue("Ice city");
+  await expect(forks).toBeChecked();
+});
+
+test("universe-first video from a generic file picker previews and posts with its original settings", async ({ page }) => {
+  test.setTimeout(90000);
+  await seedPasswordSession(page);
+  await mockPublicBackend(page, []);
+  const clip = Buffer.from(readFileSync("tests/fixtures/video.webm.base64", "utf8").trim(), "base64");
+  let submitted;
+  await page.route("**/proposals", async route => {
+    const request = route.request();
+    submitted = await new Response(request.postDataBuffer(), {
+      headers: { "content-type": request.headers()["content-type"] },
+    }).formData();
+    await route.fulfill({ json: { id: 77, media: { video: "/uploads/sample.webm" } } });
+  });
+  await page.goto("/");
+  await page.getByText("Post a signal, or ask AI...").click();
+  await page.getByLabel("Create a universe", { exact: true }).check();
+  await page.getByLabel("World prompt").fill("Ice city");
+  await page.locator("#mediaInput").setInputFiles({
+    name: "camera.WEBM", mimeType: "application/octet-stream", buffer: clip,
+  });
+  const movie = page.locator("video[controls]");
+  await expect(movie).toHaveAttribute("playsinline", "");
+  await movie.evaluate(video => { video.muted = true; return video.play(); });
+  await page.getByRole("button", { name: "Preview universe" }).click();
+  await expect(page.getByRole("heading", { name: "Glacier" })).toBeVisible();
+  await expect.poll(() => movie.evaluate(video => video.paused)).toBe(true);
+  await page.getByRole("button", { name: "Exit universe" }).click();
+  await page.locator(".sn-post-tools").getByRole("button", { name: "Post", exact: true }).click();
+  await expect.poll(() => submitted?.get("video_file")?.size).toBe(clip.length);
+  expect(submitted.get("video_file").type).toBe("video/webm");
+  expect(JSON.parse(submitted.get("world"))).toEqual({ prompt: "Ice city", allow_forks: false });
+  expect(submitted.has("images")).toBe(false);
+});
+
+test("a pasted YouTube link previews a poster first and stays removed when editing the caption", async ({ page }) => {
+  await seedPasswordSession(page);
+  await mockPublicBackend(page, []);
+  await page.route("https://i.ytimg.com/**", route => route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"/>',
+  }));
+  await page.goto("/");
+  await page.getByText("Post a signal, or ask AI...").click();
+  await page.getByLabel("Create a universe", { exact: true }).check();
+  const input = page.getByPlaceholder("Share your idea, update, or question");
+  await input.fill("After dark (youtu.be/M7lc1UVf-VE?t=20).");
+  const poster = page.getByRole("button", { name: "Play video: YouTube preview" });
+  await expect(poster.locator("img")).toHaveAttribute("src", /M7lc1UVf-VE\/maxresdefault.jpg$/);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove attachment" }).click();
+  await input.fill("After dark (youtu.be/M7lc1UVf-VE?t=20). More text");
+  await expect(poster).toHaveCount(0);
+});

@@ -4,12 +4,13 @@ import { makeLens, singularity, reflection, diamond, scatter } from "./singulari
 import { gatePosition } from "./pilot.mjs";
 import { starfield, starStream, wingTrails } from "./stardust.mjs";
 import { gridFromPixels, terrainFor } from "./world.mjs";
-
+import { getYouTubeId, loadYouTubePoster } from "@/utils/videoUrls";
 import { movingTexture } from "./movingTexture.mjs";
 
 // Sample the terrain and bake the spiral once. Only the reflected facets
 // need a moving texture, so playback never rebuilds the mesh or lens.
 export function readFrame(url, video, done) {
+  const poster = getYouTubeId(url);
   let movie;
   function sample(media) {
     let grid;
@@ -21,8 +22,12 @@ export function readFrame(url, video, done) {
       const w = (sheet.width = Math.round(40 * Math.min(1, ratio)));
       const h = (sheet.height = Math.round(40 / Math.max(1, ratio)));
       const context = sheet.getContext("2d");
-      context.drawImage(media, 0, 0, w, h);
-      grid = gridFromPixels(context.getImageData(0, 0, w, h).data, w, h);
+      // Cross-origin thumbnails can be drawn as facets without reading pixels.
+      if (poster) grid = [];
+      else {
+        context.drawImage(media, 0, 0, w, h);
+        grid = gridFromPixels(context.getImageData(0, 0, w, h).data, w, h);
+      }
       if (video) {
         grid.texture = media;
         grid.refresh = movie.sync;
@@ -40,6 +45,7 @@ export function readFrame(url, video, done) {
     }
     done(grid);
   }
+  if (poster) return loadYouTubePoster(url, sample, () => done(null));
   if (video) {
     movie = movingTexture(url, sample, () => done(null));
     return movie;
@@ -371,7 +377,7 @@ export function fly(canvas, scene, input, frame, onGate, skipIntro) {
     ...drawing,
     changeFrame(next) {
       grid = next;
-      terrain = terrainFor(scene, next);
+      terrain = terrainFor(scene, next.length ? next : null);
       drawing.redraw();
     },
   };

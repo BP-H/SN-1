@@ -13,6 +13,7 @@ import {
   IoLayersOutline,
 } from "react-icons/io5";
 import { useUser } from "@/content/profile/UserContext";
+import { getYouTubeId } from "@/utils/videoUrls";
 import { API_BASE_URL } from "@/utils/apiBase";
 import { authHeaders } from "@/utils/authSession";
 import { mainOrigin, onCreatorDomain } from "@/utils/profileAddresses.mjs";
@@ -38,7 +39,7 @@ function Flight({ scene, source, video, paused, boost, skipIntro, editing, onSte
     if (source) {
       report("Folding media…");
       const inline = !video && /^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(source);
-      const url = inline ? source : localAsset(source);
+      const url = inline || getYouTubeId(source) ? source : localAsset(source);
       if (url)
         texture.current = readFrame(url, video, (grid) => {
           if (grid) flight.changeFrame(grid);
@@ -143,7 +144,9 @@ export default function WorldPlayer({
   const [index, show] = useState(imageIndex);
   const { isAuthenticated } = useUser();
   const images = media.images?.length ? media.images : media.image ? [media.image] : [];
-  const source = images[index] || media.video || "";
+  const youtube = getYouTubeId(media.video || media.link);
+  const source = images[index] || media.video || (youtube ? media.link : "");
+  const isMovie = !images.length && !!media.video && !youtube;
   const url = `${API_BASE_URL}/proposals/${id}/world`;
   const chain = lineage(tree, choice);
   const current = chain.at(-1);
@@ -279,7 +282,7 @@ export default function WorldPlayer({
       onKeyDown={(e) => e.stopPropagation()}
     >
       {program ? <ProgramPlayer key={choice + ":" + index + ":" + program} program={program}
-          source={source} video={!images.length && !!media.video} paused={paused || panel || browsing} />
+          source={source} video={isMovie} paused={paused || panel || browsing} />
         : film ? <FilmPlayer source={media.video} paused={paused || panel || browsing} onPause={pause} />
         : <Flight
         key={sceneKey + index}
@@ -290,7 +293,7 @@ export default function WorldPlayer({
         onSteer={markSteered}
         boost={boost}
         source={source}
-        video={!images.length && !!media.video}
+        video={isMovie}
       />}
       <div className="sn-iris" aria-hidden="true" />
       <div className="sn-hud">
